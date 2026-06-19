@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Directorio de Tiendas | TCG Match</title>
+    {% load static %}
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .saas-bg {
+            background-color: #0b0f19;
+            background-image: radial-gradient(circle at 50% 10%, rgba(6, 182, 212, 0.05), transparent 40%);
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body class="saas-bg min-h-screen font-sans text-slate-200 flex flex-col antialiased">
+
+    <nav class="glass-card sticky top-0 z-30 border-b border-white/5 px-6 py-4 flex justify-between items-center">
+        <a href="{% url 'tcg_app:index' %}" class="flex items-center gap-2 group cursor-pointer shrink-0">
+            <svg class="w-6 h-6 text-cyan-400 group-hover:scale-105 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+            </svg>
+            <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-400 text-transparent bg-clip-text">
+                TCG<span class="text-cyan-400">Chill</span>
+            </span>
+        </a>
+
+        <div class="flex items-center gap-6">
+            <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-400">
+                {% if request.user.Usuario.verificado %}
+                    <a href="{% url 'tcg_app:match_view' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                        <span>⚔️</span> Buscar MATCH
+                    </a>
+                {% else %}
+                    <a href="{% url 'tcg_app:perfil' %}" class="text-slate-600 cursor-not-allowed flex items-center gap-1 group relative" title="Requiere Verificación de Identidad">
+                        <span class="opacity-50">⚔️</span> Buscar MATCH <span class="text-[9px] bg-red-500/10 text-red-400 border border-red-500/20 px-1 py-0.2 rounded ml-1 font-bold tracking-wide uppercase">🔒 Bloqueado</span>
+                    </a>
+                {% endif %}
+                
+                <a href="{% url 'tcg_app:index' %}" class="hover:text-white transition-colors">Comunidad</a>
+                <a href="{% url 'tcg_app:directorio_tiendas' %}" class="text-cyan-400 font-bold transition-colors">🏪 Tiendas Disponibles</a>
+                <a href="{% url 'tcg_app:buscar_cartas' %}" class="hover:text-white transition-colors">🔍 Buscar Cartas</a>
+                <a href="{% url 'tcg_app:inventario' %}" class="hover:text-white transition-colors">Mi Inventario</a>
+            </div>
+            <div class="hidden md:block w-px h-4 bg-white/10"></div>
+            <a href="{% url 'tcg_app:perfil' %}" class="shrink-0">
+                <div class="w-8 h-8 rounded-full bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center font-bold text-cyan-400 text-xs shadow-inner">
+                    {{ request.user.username|slice:":1"|upper }}
+                </div>
+            </a>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl w-full mx-auto p-4 md:p-8 space-y-8 flex-1">
+        
+        <div class="space-y-2 border-l-4 border-cyan-500 pl-4">
+            <h1 class="text-3xl font-extrabold tracking-tight text-white">🏪 Directorio de Tiendas Asociadas</h1>
+            <p class="text-sm text-slate-400">Encuentra los locales comerciales verificados en el ecosistema TCG Connect y revisa sus cartas en stock activo.</p>
+        </div>
+
+        {% if tiendas %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {% for tienda in tiendas %}
+                    <div class="glass-card p-6 rounded-2xl flex flex-col justify-between space-y-4 hover:border-cyan-500/30 transition-all group">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 rounded-full bg-gradient-to-tr from-cyan-500 to-blue-600 p-0.5 shadow-md shrink-0">
+                                {% if tienda.foto %}
+                                    <img src="{{ tienda.foto.url }}" alt="Logo Tienda" class="w-full h-full rounded-full object-cover bg-slate-900">
+                                {% else %}
+                                    <div class="w-full h-full bg-slate-900 rounded-full flex items-center justify-center font-black text-lg text-cyan-400">
+                                        🏪
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="space-y-0.5 min-w-0">
+                                <h2 class="text-lg font-bold text-white truncate">{{ tienda.usuario.get_full_name|default:tienda.usuario.username }}</h2>
+                                <p class="text-xs text-slate-400 font-mono">@{{ tienda.nickname }}</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-950/30 border border-white/5 p-3 rounded-xl text-xs space-y-1.5 font-medium text-slate-300">
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Reputación:</span>
+                                <span class="text-amber-400">★ {{ tienda.reputacion }}% Elite</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Contacto:</span>
+                                <span class="text-slate-300 font-mono text-[11px]">{{ tienda.telefono|default:"No disponible" }}</span>
+                            </div>
+                        </div>
+
+                        <a href="{% url 'tcg_app:catalogo_publico_tienda' tienda.id %}" class="block text-center bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold text-xs py-2.5 rounded-xl transition-colors uppercase tracking-wider">
+                            👁️ Ver Vitrina Comercial
+                        </a>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="glass-card border border-dashed border-white/10 rounded-2xl p-12 text-center max-w-xl mx-auto space-y-2">
+                <span class="text-4xl block">🏬</span>
+                <p class="text-sm font-medium text-slate-400">No hay tiendas comerciales registradas en la comunidad actualmente.</p>
+            </div>
+        {% endif %}
+
+    </main>
+
+</body>
+</html>

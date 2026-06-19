@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solicitudes Recibidas | TCG Connect</title>
+    {% load static %}
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .saas-bg { background-color: #0b0f19; background-image: radial-gradient(circle at 50% 10%, rgba(6, 182, 212, 0.05), transparent 40%); }
+        .glass-card { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.05); }
+    </style>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="saas-bg min-h-screen text-slate-200">
+    
+    <nav class="glass-card sticky top-0 z-30 border-b border-white/5 px-6 py-4 flex justify-between items-center">
+        <a href="{% url 'tcg_app:index' %}" class="flex items-center gap-2 group cursor-pointer shrink-0">
+            <svg class="w-6 h-6 text-cyan-400 group-hover:scale-105 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+            </svg>
+            <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-400 text-transparent bg-clip-text">
+                TCG<span class="text-cyan-400 group-hover:text-cyan-300 transition-colors">Chill</span>
+            </span>
+        </a>
+
+        <div class="flex items-center gap-6">
+            <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-400">
+                <!-- 🛡️ FILTRO DE VERIFICACIÓN INTEGRADO AQUÍ -->
+                {% if request.user.Usuario.verificado %}
+                    <a href="{% url 'tcg_app:match_view' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                        <span>⚔️</span> Buscar MATCH
+                    </a>
+                {% else %}
+                    <a href="{% url 'tcg_app:perfil' %}" class="text-slate-600 cursor-not-allowed flex items-center gap-1 group relative" title="Requiere Verificación de Identidad">
+                        <span class="opacity-50">⚔️</span> Buscar MATCH <span class="text-[9px] bg-red-500/10 text-red-400 border border-red-500/20 px-1 py-0.2 rounded ml-1 font-bold tracking-wide uppercase">🔒 Bloqueado</span>
+                    </a>
+                {% endif %}
+                
+                <a href="{% url 'tcg_app:index' %}" class="text-cyan-400">Comunidad</a>
+                <a href="{% url 'tcg_app:buscar_cartas' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                    <span>🔍</span> Buscar Cartas
+                </a>
+                <a href="{% url 'tcg_app:directorio_tiendas' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                    <span>🏪</span> Tiendas Disponibles
+                </a>
+                <a href="{% url 'tcg_app:inventario' %}" class="hover:text-white transition-colors">Mi Inventario</a>
+                <a href="#" class="hover:text-white transition-colors">Historial Matches</a>
+                <a href="{% url 'tcg_app:solicitudes_recibidas' %}" class="hover:text-white transition-colors">Solicitudes Recibidas</a>
+                <a href="{% url 'tcg_app:lista_amigos' %}" class="hover:text-white transition-colors">Mis Amigos</a>
+            </div>
+
+            <div class="hidden md:block w-px h-4 bg-white/10"></div>
+
+            <a href="{% url 'tcg_app:perfil' %}" title="Ver mi Perfil" class="shrink-0">
+                <div class="w-8 h-8 rounded-full bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center font-bold text-cyan-400 text-xs shadow-inner cursor-pointer hover:border-cyan-400 hover:scale-105 transition-all">
+                    {{ request.user.username|slice:":1"|upper }}
+                </div>
+            </a>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto mt-12 px-4">
+        <h2 class="text-3xl font-bold text-white mb-8 tracking-tight">✉️ Solicitudes de Amistad Recibidas</h2>
+
+        {% if solicitudes %}
+            <div class="space-y-4">
+                {% for sol in solicitudes %}
+                    <div class="glass-card p-6 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-white/5 hover:border-cyan-500/20 transition-all">
+                        <div>
+                            <p class="text-lg text-white font-semibold">
+                                <span class="text-cyan-400">@{{ sol.user_a.username }}</span> quiere conectar contigo.
+                            </p>
+                            <p class="text-sm text-slate-400 mt-0.5">¿Qué deseas hacer con esta solicitud de intercambio?</p>
+                        </div>
+                        
+                        <div class="flex items-center gap-3 w-full sm:w-auto justify-end shrink-0">
+                            
+                            <form action="{% url 'tcg_app:rechazar_solicitud' sol.id %}" method="post" class="w-1/2 sm:w-auto">
+                                {% csrf_token %}
+                                <button type="submit" class="w-full bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-400 font-bold text-sm py-2.5 px-5 rounded-xl transition-all uppercase tracking-wide cursor-pointer text-center">
+                                    Rechazar
+                                </button>
+                            </form>
+
+                            <form action="{% url 'tcg_app:aceptar_solicitud' sol.id %}" method="post" class="w-1/2 sm:w-auto">
+                                {% csrf_token %}
+                                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-sm py-2.5 px-5 rounded-xl transition-all shadow-md shadow-emerald-950/20 uppercase tracking-wide cursor-pointer text-center">
+                                    Aceptar Match
+                                </button>
+                            </form>
+                            
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="glass-card p-12 rounded-3xl text-center border border-dashed border-white/10">
+                <svg class="w-12 h-12 text-slate-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                </svg>
+                <p class="text-slate-400 font-medium">No tienes nuevas solicitudes por ahora.</p>
+            </div>
+        {% endif %}
+    </main>
+</body>
+</html>

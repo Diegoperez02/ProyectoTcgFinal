@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Perfil | TCG Match</title>
+    {% load static %}
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .saas-bg {
+            background-color: #0b0f19;
+            background-image: 
+                radial-gradient(circle at 50% 10%, rgba(6, 182, 212, 0.05), transparent 40%);
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body class="saas-bg min-h-screen font-sans text-slate-200 flex flex-col antialiased">
+
+    <nav class="glass-card sticky top-0 z-30 border-b border-white/5 px-6 py-4 flex justify-between items-center">
+        <a href="{% if perfil_data.es_tienda %}{% url 'tcg_app:tienda' %}{% else %}{% url 'tcg_app:index' %}{% endif %}" class="flex items-center gap-2 group cursor-pointer shrink-0">
+            <svg class="w-6 h-6 text-cyan-400 group-hover:scale-105 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+            </svg>
+            <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-400 text-transparent bg-clip-text">
+                TCG{% if perfil_data.es_tienda %}<span class="text-cyan-400">Tienda</span>{% else %}<span class="text-cyan-400 group-hover:text-cyan-300 transition-colors">Chill</span>{% endif %}
+            </span>
+        </a>
+
+        <div class="flex items-center gap-6">
+            <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-400">
+                
+                {% if perfil_data.es_tienda %}
+                    <a href="{% url 'tcg_app:tienda' %}" class="hover:text-white transition-colors">📊 Dashboard</a>
+                    <a href="{% url 'tcg_app:tienda_catalogo' %}" class="hover:text-white transition-colors">📋 Catálogo Ventas</a>
+                    <a href="{% url 'tcg_app:buscar_cartas' %}" class="hover:text-white transition-colors flex items-center gap-1"><span>🔍</span> Buscar Cartas (API)</a>
+                    <a href="{% url 'tcg_app:inventario' %}" class="hover:text-white transition-colors">📦 Control Stock</a>
+                {% else %}
+                    <!-- 🛡️ FILTRO DE VERIFICACIÓN INTEGRADO AQUÍ -->
+                    {% if request.user.Usuario.verificado %}
+                        <a href="{% url 'tcg_app:match_view' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                            <span>⚔️</span> Buscar MATCH
+                        </a>
+                    {% else %}
+                        <a href="{% url 'tcg_app:perfil' %}" class="text-slate-600 cursor-not-allowed flex items-center gap-1 group relative" title="Requiere Verificación de Identidad">
+                            <span class="opacity-50">⚔️</span> Buscar MATCH <span class="text-[9px] bg-red-500/10 text-red-400 border border-red-500/20 px-1 py-0.2 rounded ml-1 font-bold tracking-wide uppercase">🔒 Bloqueado</span>
+                        </a>
+                    {% endif %}
+                    
+                    <a href="{% url 'tcg_app:index' %}" class="hover:text-white transition-colors">Comunidad</a>
+                    <a href="{% url 'tcg_app:buscar_cartas' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                        <span>🔍</span> Buscar Cartas
+                    </a>
+                    <a href="{% url 'tcg_app:directorio_tiendas' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                        <span>🏪</span> Tiendas Disponibles
+                    </a>
+                    <a href="{% url 'tcg_app:inventario' %}" class="hover:text-white transition-colors">Mi Inventario</a>
+                    <a href="#" class="hover:text-white transition-colors">Historial Matches</a>
+                    <a href="{% url 'tcg_app:solicitudes_recibidas' %}" class="hover:text-white transition-colors">Solicitudes Recibidas</a>
+                    <a href="{% url 'tcg_app:lista_amigos' %}" class="hover:text-white transition-colors">Mis Amigos</a>
+                {% endif %}
+                
+            </div>
+
+            <div class="hidden md:block w-px h-4 bg-white/10"></div>
+
+            <a href="{% url 'tcg_app:perfil' %}" title="Ver mi Perfil" class="shrink-0">
+                <div class="w-8 h-8 rounded-full bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center font-bold text-cyan-400 text-xs shadow-inner cursor-pointer hover:border-cyan-400 hover:scale-105 transition-all">
+                    {{ request.user.username|slice:":1"|upper }}
+                </div>
+            </a>
+        </div>
+    </nav>
+
+    {% if messages %}
+        <div class="max-w-7xl w-full mx-auto px-4 md:px-8 mt-4 space-y-2">
+            {% for message in messages %}
+                <div class="p-4 rounded-xl text-xs font-semibold shadow-md {% if message.tags == 'success' %}bg-emerald-500/10 border border-emerald-500/20 text-emerald-400{% else %}bg-red-500/10 border border-red-500/20 text-red-400{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main class="max-w-7xl w-full mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 my-6 flex-1 items-start">
+        
+        <div class="lg:col-span-1 space-y-6">
+            <div class="glass-card p-8 rounded-2xl shadow-2xl space-y-6 relative overflow-hidden">
+                
+                <div class="flex flex-col items-center text-center space-y-4">
+                    <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-cyan-500 to-pink-500 p-0.5 shadow-xl shadow-cyan-950/50">
+                        {% if perfil_data.foto %}
+                            <img src="{{ perfil_data.foto.url }}" alt="Avatar" class="w-full h-full rounded-full object-cover bg-slate-900">
+                        {% else %}
+                            <div class="w-full h-full bg-slate-900 rounded-full flex items-center justify-center font-bold text-2xl text-white">
+                                {{ request.user.username|slice:":1"|upper }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="space-y-1">
+                        <h2 class="text-2xl font-bold tracking-tight text-white">
+                            {% if request.user.get_full_name %}{{ request.user.get_full_name }}{% else %}{{ request.user.username }}{% endif %}
+                        </h2>
+                        <p class="text-xs text-slate-400 font-mono">@{{ perfil_data.nickname }}</p>
+                    </div>
+
+                    {% if perfil_data.es_tienda %}
+                        <span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-4 py-1.5 rounded-full text-[10px] font-bold tracking-wider uppercase flex items-center gap-1">
+                            ⭐ Cuenta Tienda/Empresa
+                        </span>
+                    {% else %}
+                        <span class="bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-4 py-1.5 rounded-full text-[10px] font-bold tracking-wider uppercase flex items-center gap-1">
+                            🎴 Cuenta Coleccionista
+                        </span>
+                    {% endif %}
+                </div>
+
+                <form method="POST" enctype="multipart/form-data" class="bg-slate-950/40 p-4 rounded-xl border border-white/5 space-y-3">
+                    {% csrf_token %}
+                    <div class="space-y-1">
+                        <label class="block text-[9px] text-slate-400 uppercase font-bold tracking-wider">Actualizar Foto de Perfil:</label>
+                        <input type="file" name="foto_perfil" accept="image/*" required
+                               class="w-full text-[11px] text-slate-400 bg-slate-900/60 border border-white/5 rounded-lg p-1.5 cursor-pointer file:mr-3 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[10px] file:font-bold file:bg-cyan-500/10 file:text-cyan-400 hover:file:bg-cyan-500/20 file:cursor-pointer">
+                    </div>
+                    <button type="submit" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-slate-950 hover:text-white py-2 rounded-xl text-[10px] font-bold transition-all uppercase tracking-wider cursor-pointer shadow-md">
+                        Subir Imagen
+                    </button>
+                </form>
+
+                <hr class="border-white/5">
+
+                <div class="space-y-2.5">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-slate-400 font-medium">Estado de Verificación</span>
+                        <span class="text-cyan-400 font-bold">
+                            {% if perfil_data.verificado %}100% Completado{% else %}50% Completado{% endif %}
+                        </span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-white/5">
+                        <div class="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full transition-all duration-500" 
+                             style="width: {% if perfil_data.verificado %}100%{% else %}50%{% endif %}"></div>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <h3 class="font-semibold text-slate-400 uppercase tracking-wider text-[10px]">Requisitos de Seguridad</h3>
+                    
+                    <div class="space-y-3 text-xs">
+                        <div class="flex items-center justify-between p-4 bg-slate-950/20 border border-emerald-500/10 rounded-xl">
+                            <div class="flex items-center gap-3">
+                                <span class="text-emerald-400 text-base">✅</span>
+                                <div>
+                                    <p class="font-semibold text-white">Validación de RUT Chileno</p>
+                                    <p class="text-[10px] text-slate-500 mt-0.5">Algoritmo Módulo 11 aprobado.</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded uppercase">Listo</span>
+                        </div>
+
+                        {% if not perfil_data.es_tienda %}
+                            <div class="p-4 bg-slate-950/40 border {% if perfil_data.verificado %}border-emerald-500/30 bg-emerald-500/5{% else %}border-slate-800{% endif %} rounded-xl transition-all space-y-3">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-base">{% if perfil_data.verificado %}🛡️{% else %}⏳{% endif %}</span>
+                                        <div>
+                                            <p class="font-semibold text-slate-200">Cargar Cédula de Identidad</p>
+                                            <p class="text-[10px] text-slate-500 mt-0.5">
+                                                {% if perfil_data.verificado %}Autenticación automática aprobada.{% else %}Sube una foto clara de tu carné para validar tu RUT.{% endif %}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="w-full sm:w-auto">
+                                        {% if not perfil_data.verificado %}
+                                            <form method="POST" action="{% url 'tcg_app:verificar_carnet' %}" enctype="multipart/form-data" id="form-cedula-directo" class="m-0">
+                                                {% csrf_token %}
+                                                <label class="block w-full text-center bg-slate-800 hover:bg-cyan-600 hover:text-slate-950 px-4 py-2 rounded-lg text-[10px] font-bold text-slate-200 transition-all cursor-pointer shadow-md">
+                                                    Seleccionar Foto Carnet
+                                                    <input type="file" id="input-archivo-carnet-directo" name="imagen_carnet" accept="image/*" class="hidden">
+                                                </label>
+                                            </form>
+                                        {% else %}
+                                            <div class="flex items-center justify-center gap-1.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider shadow-inner">
+                                                <span>🌟</span> Verificado
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                {% if perfil_data.verificado %}
+                                    <div class="mt-2 p-3 bg-emerald-950/20 border border-emerald-500/20 rounded-lg flex items-center gap-2 text-[11px] text-emerald-400 font-medium">
+                                        <span>🔹</span> Enlazado al RUN: <strong class="font-mono text-white">{{ perfil_data.rut }}</strong>
+                                    </div>
+                                {% endif %}
+                                
+                                <div id="loader-ocr" class="hidden w-full bg-cyan-950/30 border border-cyan-500/20 p-3 rounded-xl text-center">
+                                    <p class="text-xs font-bold text-cyan-400 animate-pulse">🤖 Analizando matriz de píxeles con EasyOCR...</p>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="p-4 bg-slate-950/20 border border-amber-500/10 rounded-xl flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-amber-400 text-base">🏢</span>
+                                    <div>
+                                        <p class="font-semibold text-white">Verificación Fiscal (SII)</p>
+                                        <p class="text-[10px] text-slate-500 mt-0.5">Inicio de actividades comercial aprobado.</p>
+                                    </div>
+                                </div>
+                                <span class="text-[9px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-1 rounded uppercase">Empresa Activa</span>
+                            </div>
+                        {% endif %}
+
+                        <div class="p-4 bg-slate-950/20 border border-white/5 rounded-xl flex items-center justify-between opacity-70">
+                            <div class="flex items-center gap-3">
+                                <span class="text-slate-500 text-base">📱</span>
+                                <div>
+                                    <p class="font-semibold text-slate-400">Número de Contacto</p>
+                                    <p class="text-[10px] text-slate-500 mt-0.5">Necesario para coordinar entregas físicas.</p>
+                                </div>
+                            </div>
+                            <span class="text-[9px] font-bold text-cyan-400 bg-cyan-500/5 border border-cyan-500/10 px-2 py-1 rounded whitespace-nowrap">
+                                {{ perfil_data.telefono|default:"No disponible" }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-white/5">
+                
+                <div class="space-y-3 text-xs">
+                    <h3 class="font-semibold text-slate-400 uppercase tracking-wider text-[10px]">Datos de Registro</h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-slate-950/30 p-3 rounded-lg border border-white/5">
+                            <p class="text-[9px] text-slate-500">RUT Cuenta</p>
+                            <p class="text-xs font-mono font-medium text-white mt-0.5">{{ perfil_data.rut|default:"No disponible" }}</p>
+                        </div>
+                        <div class="bg-slate-950/30 p-3 rounded-lg border border-white/5">
+                            <p class="text-[9px] text-slate-500">Fecha Nacimiento</p>
+                            <p class="text-xs font-medium text-white mt-0.5">{{ perfil_data.fecha_nacimiento|default:"No disponible" }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <a href="{% url 'tcg_app:logout' %}" class="block w-full bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 font-semibold text-xs py-3 px-4 rounded-lg text-center transition-all cursor-pointer">Cerrar Sesión Segura</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 space-y-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div class="glass-card p-6 rounded-xl space-y-2 border-l-4 border-cyan-400 shadow-lg">
+                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                        {% if perfil_data.es_tienda %}Ventas Completadas{% else %}Matches Exitosos{% endif %}
+                    </p>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-3xl font-black text-white">{{ perfil_data.total_matches }}</span>
+                        <span class="text-[10px] text-emerald-400 font-semibold">▲ Operaciones</span>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-xl space-y-2 border-l-4 border-pink-400 shadow-lg">
+                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Reputación Comercial</p>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-3xl font-black text-white">{{ perfil_data.reputacion }}%</span>
+                        <span class="text-[10px] text-amber-400 font-semibold">
+                            {% if perfil_data.reputacion >= 95 %}⭐ Vendedor Elite{% else %}🔰 Coleccionista Activo{% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card p-6 rounded-2xl space-y-4 shadow-lg">
+                <h3 class="font-bold text-slate-200 text-sm uppercase tracking-wider">Especialización de Mercado TCG</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                    <div class="bg-slate-950/30 p-4 rounded-xl border border-white/5 space-y-2">
+                        <p class="text-xs font-bold text-yellow-400">⚡ Pokémon TCG</p>
+                        <p class="text-[11px] text-slate-400 leading-relaxed">Interés en cartas Vintage e Illustration Rares.</p>
+                    </div>
+                    <div class="bg-slate-950/30 p-4 rounded-xl border border-white/5 space-y-2">
+                        <p class="text-xs font-bold text-orange-400">🔮 Magic: The Gathering</p>
+                        <p class="text-[11px] text-slate-400 leading-relaxed">Formato Commander activo en Santiago.</p>
+                    </div>
+                    <div class="bg-slate-950/30 p-4 rounded-xl border border-white/5 space-y-2">
+                        <p class="text-xs font-bold text-purple-400">🐉 Yu-Gi-Oh!</p>
+                        <p class="text-[11px] text-slate-400 leading-relaxed">Formato Speed Duel y colecciones de Aniversario.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card p-6 rounded-2xl space-y-4 shadow-lg">
+                <div class="flex justify-between items-center border-b border-white/5 pb-3">
+                    <h3 class="font-bold text-slate-200 text-sm uppercase tracking-wider">
+                        {% if perfil_data.es_tienda %}📦 Historial de Órdenes y Ventas{% else %}⚔️ Últimos Matches{% endif %}
+                    </h3>
+                    <span class="text-[10px] text-cyan-400 font-mono bg-cyan-950/40 border border-cyan-500/20 px-2 py-0.5 rounded">Historial Real</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-300">
+                        <thead>
+                            <tr class="text-[10px] uppercase text-slate-500 tracking-wider">
+                                <th class="pb-3">Pieza TCG / Carta</th>
+                                <th class="pb-3">Tipo Operación</th>
+                                <th class="pb-3">Punto de Match</th>
+                                <th class="pb-3 text-right">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            {% for match in historial_matches %}
+                            <tr class="hover:bg-white/[0.01] transition-colors">
+                                <td class="py-4 font-semibold text-white">{{ match.carta_ofertada.nombre_carta }}</td>
+                                <td class="py-4 text-cyan-400 font-medium">
+                                    {% if perfil_data.es_tienda %}Venta Directa{% else %}Intercambio{% endif %}
+                                </td>
+                                <td class="py-4 text-slate-400">Metropolitano</td>
+                                <td class="py-4 text-right">
+                                    <span class="bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider">
+                                        {{ match.estado_match }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="py-8 text-center text-slate-500 font-medium italic">
+                                    {% if perfil_data.es_tienda %}
+                                        Tu local aún no registra transacciones comerciales indexadas.
+                                    {% else %}
+                                        Aún no registras operaciones. ¡Verifica tu identidad para empezar a tradear de forma segura!
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const inputCarnet = document.getElementById('input-archivo-carnet-directo');
+        if (inputCarnet) {
+            inputCarnet.addEventListener('change', function() {
+                const input = this;
+                
+                if (input.files && input.files[0]) {
+                    document.getElementById('form-cedula-directo').classList.add('hidden');
+                    document.getElementById('loader-ocr').classList.remove('hidden');
+                    
+                    const formElement = document.getElementById('form-cedula-directo');
+                    const formData = new FormData();
+                    
+                    formData.append('csrfmiddlewaretoken', formElement.querySelector('[name=csrfmiddlewaretoken]').value);
+                    formData.append('imagen_carnet', input.files[0]);
+                    
+                    console.log("✈️ Despachando binario forzado hacia verificar_carnet_view...");
+                    
+                    fetch(formElement.action, {
+                        method: 'POST',
+                        body: formData
+                    })
+                    .then(response => {
+                        window.location.reload();
+                    })
+                    .catch(error => {
+                        console.error("Error en el envío del OCR:", error);
+                        window.location.reload();
+                    });
+                }
+            });
+        }
+    </script>
+</body>
+</html>

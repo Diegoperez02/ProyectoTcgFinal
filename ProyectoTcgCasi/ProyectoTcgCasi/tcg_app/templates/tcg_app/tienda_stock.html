@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Stock</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+
+<body class="bg-slate-950 min-h-screen text-slate-200 p-8">
+
+    <div class="max-w-7xl mx-auto space-y-6">
+
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-white">📦 Gestión de Stock</h1>
+                <p class="text-sm text-slate-400">
+                    Administra cantidades, precios y estado de tus cartas.
+                </p>
+            </div>
+
+            <a href="{% url 'tcg_app:tienda' %}"
+               class="text-cyan-400 hover:underline text-sm">
+                ← Volver al panel
+            </a>
+        </div>
+
+        {% if cartas_stock %}
+            <div class="bg-slate-900/70 border border-white/10 rounded-xl overflow-hidden">
+
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-900 text-slate-400 uppercase text-xs">
+                        <tr>
+                            <th class="text-left p-4">Carta</th>
+                            <th class="text-left p-4">Juego</th>
+                            <th class="text-left p-4">Estado</th>
+                            <th class="text-left p-4">Precio</th>
+                            <th class="text-left p-4">Stock</th>
+                            <th class="text-center p-4">Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody class="divide-y divide-white/10">
+
+                        {% for carta in cartas_stock %}
+                        <tr class="hover:bg-white/5">
+
+                            <form method="POST"
+                                  action="{% url 'tcg_app:actualizar_stock_tienda' carta.id %}">
+                                {% csrf_token %}
+
+                                <td class="p-4">
+                                    <div class="flex items-center gap-3">
+                                        <img src="{{ carta.imagen_url }}"
+                                             alt="{{ carta.nombre_carta }}"
+                                             class="w-12 h-16 object-cover rounded border border-white/10">
+
+                                        <div>
+                                            <p class="font-bold text-white">
+                                                {{ carta.nombre_carta }}
+                                            </p>
+
+                                            <p class="text-xs text-slate-400">
+                                                {{ carta.expansion }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td class="p-4 text-cyan-400">
+                                    {{ carta.get_juego_display }}
+                                </td>
+
+                                <td class="p-4">
+                                    <select
+                                        name="estado"
+                                        class="bg-slate-950 border border-white/10 rounded px-2 py-2 text-xs text-white">
+
+                                        <option value="EXHIBIR"
+                                            {% if carta.estado == 'EXHIBIR' %}selected{% endif %}>
+                                            Inventario
+                                        </option>
+
+                                        <option value="VENTA"
+                                            {% if carta.estado == 'VENTA' %}selected{% endif %}>
+                                            En venta
+                                        </option>
+
+                                        <option value="DESEADO"
+                                            {% if carta.estado == 'DESEADO' %}selected{% endif %}>
+                                            Wishlist
+                                        </option>
+
+                                    </select>
+                                </td>
+
+                                <td class="p-4">
+                                    <input
+                                        type="number"
+                                        name="precio_venta"
+                                        value="{{ carta.precio_venta|default_if_none:'' }}"
+                                        min="0"
+                                        class="w-28 bg-slate-950 border border-white/10 rounded px-2 py-2 text-xs text-white">
+                                </td>
+
+                                <td class="p-4">
+                                    <input
+                                        type="number"
+                                        name="cantidad"
+                                        value="{{ carta.cantidad }}"
+                                        min="0"
+                                        class="w-20 bg-slate-950 border border-white/10 rounded px-2 py-2 text-xs text-white">
+                                </td>
+
+                                <td class="p-4">
+                                    <div class="flex justify-center gap-2">
+
+                                        <button
+                                            type="submit"
+                                            class="bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold text-xs px-3 py-2 rounded">
+                                            Guardar
+                                        </button>
+
+                            </form>
+
+                                        <form method="POST"
+                                              action="{% url 'tcg_app:gestionar_inventario' carta.id %}">
+                                            {% csrf_token %}
+                                            <input type="hidden"
+                                                   name="action"
+                                                   value="ELIMINAR">
+
+                                            <button
+                                                type="submit"
+                                                class="bg-red-600 hover:bg-red-500 text-white font-bold text-xs px-3 py-2 rounded">
+                                                Eliminar
+                                            </button>
+                                        </form>
+
+                                    </div>
+                                </td>
+                        </tr>
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+
+            </div>
+
+        {% else %}
+            <div class="border border-dashed border-white/10 rounded-xl p-10 text-center text-slate-400">
+                <p class="text-lg">
+                    No tienes cartas registradas en stock todavía.
+                </p>
+
+                <a href="{% url 'tcg_app:buscar_cartas' %}"
+                   class="text-cyan-400 hover:underline text-sm">
+                    Buscar cartas para agregar stock
+                </a>
+            </div>
+        {% endif %}
+
+    </div>
+
+</body>
+</html>

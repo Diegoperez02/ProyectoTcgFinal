@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crear Cuenta | TCG Match</title>
+    {% load static %}
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .saas-bg {
+            background-color: #0b0f19;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(6, 182, 212, 0.08), transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(236, 72, 153, 0.06), transparent 40%);
+            perspective: 1200px;
+        }
+
+        .matching-card {
+            position: absolute;
+            width: 120px;
+            height: 170px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+            backdrop-filter: blur(8px);
+            opacity: 0.3;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        .card-left {
+            border: 1px solid rgba(6, 182, 212, 0.2);
+            left: -140px;
+            top: 30%;
+            animation: floatLeft 8s ease-in-out infinite;
+            box-shadow: 0 0 25px rgba(6, 182, 212, 0.05);
+        }
+
+        .card-right {
+            border: 1px solid rgba(236, 72, 153, 0.2);
+            right: -140px;
+            top: 45%;
+            animation: floatRight 9s ease-in-out infinite;
+            box-shadow: 0 0 25px rgba(236, 72, 153, 0.05);
+        }
+
+        @keyframes floatLeft {
+            0%, 100% { transform: translateY(0) rotate(-4deg); }
+            50% { transform: translateY(-15px) rotate(-2deg); opacity: 0.5; }
+        }
+        @keyframes floatRight {
+            0%, 100% { transform: translateY(0) rotate(6deg); }
+            50% { transform: translateY(-20px) rotate(3deg); opacity: 0.5; }
+        }
+
+        .card-inner-line {
+            width: 80%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+
+        .saas-input:focus {
+            outline: none;
+            border-color: rgba(6, 182, 212, 0.5);
+            box-shadow: 0 0 0 4px rgba(6, 182, 212, 0.1);
+        }
+
+        .saas-input-error {
+            border-color: rgba(239, 68, 68, 0.6) !important;
+        }
+    </style>
+</head>
+<body class="saas-bg min-h-screen flex items-center justify-center p-4 font-sans text-slate-200 relative overflow-x-hidden">
+
+    <div id="register-card" class="w-full max-w-xl bg-slate-900/40 backdrop-blur-xl border border-white/5 p-8 rounded-2xl shadow-2xl z-10 transition-all duration-300 ease-out my-8">
+        
+        <div class="card-left matching-card"><div class="card-inner-line"></div></div>
+        <div class="card-right matching-card"><div class="card-inner-line"></div></div>
+
+        <div class="text-center mb-6">
+            <div class="flex items-center justify-center gap-2 mb-1">
+                <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+                </svg>
+                <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-400 text-transparent bg-clip-text">
+                    TCG<span class="text-cyan-400">Chill</span>
+                </span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-200">Comenzar en la Plataforma</h2>
+            <p class="text-xs text-slate-400 mt-1">Crea tu cuenta para gestionar transacciones y emparejamientos de cartas</p>
+        </div>
+
+        <div class="flex bg-slate-950/60 p-1 rounded-xl mb-6 border border-white/5">
+            <button type="button" id="tab-usuario" class="w-1/2 text-center text-xs font-bold py-2 rounded-lg transition-all cursor-pointer {% if tipo_usuario == 'tienda' %}text-slate-400 hover:text-white{% else %}bg-cyan-600 text-slate-950 shadow-md{% endif %}">
+                👤 Coleccionista
+            </button>
+            <button type="button" id="tab-tienda" class="w-1/2 text-center text-xs font-bold py-2 rounded-lg transition-all cursor-pointer {% if tipo_usuario == 'tienda' %}bg-cyan-600 text-slate-950 shadow-md{% else %}text-slate-400 hover:text-white{% endif %}">
+                🏪 Tienda / Empresa
+            </button>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-lg mb-4 text-center font-medium shadow-inner">
+                     {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="POST" id="form-registro" class="space-y-4" novalidate enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <input type="hidden" name="tipo_usuario" id="tipo_usuario" value="{{ tipo_usuario|default:'normal' }}">
+            
+            <div id="bloque-coleccionista" class="space-y-4 {% if tipo_usuario == 'tienda' %}hidden{% endif %}">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Nombre</label>
+                        <input type="text" name="first_name_normal" value="{% if tipo_usuario != 'tienda' %}{{ first_name }}{% endif %}"
+                            class="saas-input w-full bg-slate-950/40 border {% if 'first_name' in error_campos and tipo_usuario != 'tienda' %}saas-input-error border-red-500{% else %}border-slate-800{% endif %} rounded-lg px-3 py-2 text-sm text-white placeholder-slate-600 transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Apellido</label>
+                        <input type="text" name="last_name_normal" value="{% if tipo_usuario != 'tienda' %}{{ last_name }}{% endif %}"
+                            class="saas-input w-full bg-slate-950/40 border {% if 'last_name' in error_campos and tipo_usuario != 'tienda' %}saas-input-error border-red-500{% else %}border-slate-800{% endif %} rounded-lg px-3 py-2 text-sm text-white placeholder-slate-600 transition-all">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">RUT Personal (con guion y DV)</label>
+                        <input type="text" id="rut_normal" name="rut_normal" placeholder="12345678-K" maxlength="12" value="{% if tipo_usuario != 'tienda' %}{{ rut }}{% endif %}"
+                            class="saas-input w-full bg-slate-950/40 border {% if 'rut' in error_campos and tipo_usuario != 'tienda' %}saas-input-error border-red-500{% else %}border-slate-800{% endif %} rounded-lg px-3 py-2 text-sm text-white placeholder-slate-600 transition-all">
+                        <span id="error-rut-msg" class="text-[10px] text-red-400 mt-1 hidden font-medium">⚠️ El RUT ingresado no es válido.</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Fecha de Nacimiento</label>
+                        <input type="date" name="fecha_nacimiento_normal" value="{% if tipo_usuario != 'tienda' %}{{ fecha_nacimiento }}{% endif %}"
+                            class="saas-input w-full bg-slate-950/40 border {% if 'fecha_nacimiento' in error_campos and tipo_usuario != 'tienda' %}saas-input-error border-red-500{% else %}border-slate-800{% endif %} rounded-lg px-3 py-2 text-sm text-slate-300 transition-all">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Apodo Público (Nickname)</label>
+                    <input type="text" name="nickname_normal" placeholder="Ej: RedMaster, KantoDuelist" value="{% if tipo_usuario != 'tienda' %}{{ nickname }}{% endif %}"
+                        class="saas-input w-full bg-slate-950/40 border {% if 'nickname' in error_campos and tipo_usuario != 'tienda' %}saas-input-error border-red-500{% else %}border-slate-800{% endif %} rounded-lg px-3 py-2 text-sm text-white placeholder-slate-600 transition-all">
+                    <span class="text-[10px] text-slate-500 mt-1 block font-normal">Este será tu alias público visible para otros usuarios del nexo.</span>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Correo Electrónico</label>
+                    <input type="email" name="username_normal" placeholder="nombre@ejemplo.com" value="{% if tipo_usuario != 'tienda' %}{{ username }}{% endif %}"
+                        class="saas-input w-full bg-slate-950/40 border {% if 'username' in error_campos and tipo_usuario != 'tienda' %}saas-input-error border-red-500{% else %}border-slate-800{% endif %} rounded-lg px-3 py-2 text-sm text-white placeholder-slate-600 transition-all">
+                </div>
+            </div>
+
+            <div id="bloque-tienda" class="space-y-4 {% if tipo_usuario != 'tienda' %}hidden{% endif %}">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Nombre de la Tienda / Razón Social</label>
+                    <input type="text" name="nombre_tienda" value="{% if tipo_usuario == 'tienda' %}{{ first_name }}{% endif %}"
+                        class="saas-input w-full bg-slate-950/40 border {% if 'first_name' in error_campos and tipo_usuario == 'tienda' %}saas-input-error border-red-500{% else %}border-slate-800{% endif %} rounded-lg px-3 py-2 text-sm text-white placeholder-slate-600 transition-all">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">RUT de la Empresa (Rut Comercial)</label>
+                        <input type="text" name="rut_empresa" placeholder="76345678-K" maxlength="15" value="{% if tipo_usuario == 'tienda' %}{{ rut }}{% endif %}"
+                            class="saas-input w-full bg-slate-950/40 border {% if 'rut' in error_campos and tipo_usuario == 'tienda' %}saas-input-error border-red-500{% else %}border-slate-800{% endif %} rounded-lg px-3 py-2 text-sm text-white placeholder-slate-600 transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Fecha de Fundación / Inicio Actividades</label>
+                        <input type="date" name="fecha_fundacion" value="{% if tipo_usuario == 'tienda' %}{{ fecha_nacimiento }}{% endif %}"
+                            class="saas-input w-full bg-slate-950/40 border {% if 'fecha_nacimiento' in error_campos and tipo_usuario == 'tienda' %}saas-input-error border-red-500{% else %}border-slate-800{% endif %} rounded-lg px-3 py-2 text-sm text-slate-300 transition-all">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Nombre de Usuario Comercial</label>
+                    <input type="text" name="username_comercial" placeholder="Ej: tcgconnect" value="{% if tipo_usuario == 'tienda' %}{{ nickname }}{% endif %}"
+                        class="saas-input w-full bg-slate-950/40 border {% if 'nickname' in error_campos and tipo_usuario == 'tienda' %}saas-input-error border-red-500{% else %}border-slate-800{% endif %} rounded-lg px-3 py-2 text-sm text-white placeholder-slate-600 transition-all">
+                    <span class="text-[10px] text-slate-500 mt-1 block font-normal">Este será el identificador de tu tienda en el directorio público.</span>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Correo Corporativo de la Empresa</label>
+                    <input type="email" name="email_corporativo" placeholder="contacto@empresa.com" value="{% if tipo_usuario == 'tienda' %}{{ username }}{% endif %}"
+                        class="saas-input w-full bg-slate-950/40 border {% if 'username' in error_campos and tipo_usuario == 'tienda' %}saas-input-error border-red-500{% else %}border-slate-800{% endif %} rounded-lg px-3 py-2 text-sm text-white placeholder-slate-600 transition-all">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div>
+                    <label for="password" class="block text-xs font-medium text-slate-400 mb-1">Contraseña</label>
+                    <div class="relative flex items-center">
+                        <input type="password" name="password" id="password" placeholder="••••••••" required
+                            class="saas-input w-full bg-slate-950/40 border {% if 'password' in error_campos %}saas-input-error border-red-500{% else %}border-slate-800{% endif %} rounded-lg pl-3 pr-10 py-2 text-sm text-white placeholder-slate-600 transition-all">
+                        <button type="button" onclick="togglePassword('password')" 
+                            class="absolute right-3 p-1 bg-transparent border-0 text-slate-500 hover:text-cyan-400 focus:outline-none cursor-pointer transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                
+                <div>
+                    <label for="password_confirm" class="block text-xs font-medium text-slate-400 mb-1">Confirmar Contraseña</label>
+                    <div class="relative flex items-center">
+                        <input type="password" name="password_confirm" id="password_confirm" placeholder="••••••••" required
+                            class="saas-input w-full bg-slate-950/40 border {% if 'password' in error_campos %}saas-input-error border-red-500{% else %}border-slate-800{% endif %} rounded-lg pl-3 pr-10 py-2 text-sm text-white placeholder-slate-600 transition-all">
+                        <button type="button" onclick="togglePassword('password_confirm')" 
+                            class="absolute right-3 p-1 bg-transparent border-0 text-slate-500 hover:text-cyan-400 focus:outline-none cursor-pointer transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" id="btn-submit"
+                class="w-full bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-semibold text-sm py-2.5 px-4 rounded-lg shadow-lg shadow-cyan-950/20 active:scale-[0.99] transition-all cursor-pointer mt-4">
+                Crear cuenta SaaS
+            </button>
+        </form>
+
+        <div class="mt-4 text-center border-t border-white/5 pt-4">
+            <p class="text-xs text-slate-500">
+                ¿Ya tienes cuenta en el nexo? 
+                <a href="{% url 'tcg_app:login' %}" class="text-cyan-400 hover:underline font-medium ml-1">Inicia sesión</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const card = document.getElementById('register-card');
+            const tabUsuario = document.getElementById('tab-usuario');
+            const tabTienda = document.getElementById('tab-tienda');
+            const inputTipo = document.getElementById('tipo_usuario');
+            
+            const bloqueColeccionista = document.getElementById('bloque-coleccionista');
+            const bloqueTienda = document.getElementById('bloque-tienda');
+            
+            const formRegistro = document.getElementById('form-registro');
+            const inputRutNormal = document.getElementById('rut_normal');
+            const errorRutMsg = document.getElementById('error-rut-msg');
+
+
+            document.body.addEventListener('mousemove', (e) => {
+                const { clientX, clientY } = e;
+                const { innerWidth, innerHeight } = window;
+                const xAxis = (innerWidth / 2 - clientX) / 90;
+                const yAxis = (innerHeight / 2 - clientY) / 90;
+                card.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+            });
+
+            document.body.addEventListener('mouseleave', () => {
+                card.style.transform = 'rotateY(0deg) rotateX(0deg)';
+            });
+
+            function validarRutChileno(rutCompleto) {
+                let rutLimpio = rutCompleto.replace(/[^0-9kK]/g, '').toUpperCase();
+                if (rutLimpio.length < 8) return false;
+                
+                let cuerpo = rutLaimpio = rutLimpio.slice(0, -1);
+                let dvIngresado = rutLimpio.slice(-1);
+                
+                let suma = 0;
+                let multiplicador = 2;
+                
+                for (let i = cuerpo.length - 1; i >= 0; i--) {
+                    suma += parseInt(cuerpo.charAt(i)) * multiplicador;
+                    multiplicador = multiplicador === 7 ? 2 : multiplicador + 1;
+                }
+                
+                let dvEsperado = 11 - (suma % 11);
+                if (dvEsperado === 11) dvEsperado = '0';
+                else if (dvEsperado === 10) dvEsperado = 'K';
+                else dvEsperado = dvEsperado.toString();
+                
+                return dvIngresado === dvEsperado;
+            }
+
+
+            function formatearInputRut(e) {
+                let valor = e.target.value.replace(/[^0-9kK]/g, '').toUpperCase();
+                if (valor.length > 1) {
+                    let cuerpo = valor.slice(0, -1);
+                    let dv = valor.slice(-1);
+                    e.target.value = cuerpo + '-' + dv;
+                }
+            }
+
+            inputRutNormal.addEventListener('input', formatearInputRut);
+
+
+            formRegistro.addEventListener('submit', (e) => {
+
+                inputRutNormal.classList.remove('saas-input-error', 'border-red-500');
+                errorRutMsg.classList.add('hidden');
+
+                if (inputTipo.value === 'normal') {
+                    if (!validarRutChileno(inputRutNormal.value)) {
+                        e.preventDefault(); 
+                        inputRutNormal.classList.add('saas-input-error', 'border-red-500');
+                        errorRutMsg.classList.remove('hidden');
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+
+
+            function setColeccionista() {
+                inputTipo.value = 'normal';
+                tabUsuario.className = "w-1/2 text-center text-xs font-bold py-2 rounded-lg transition-all cursor-pointer bg-cyan-600 text-slate-950 shadow-md";
+                tabTienda.className = "w-1/2 text-center text-xs font-bold py-2 rounded-lg transition-all text-slate-400 hover:text-white cursor-pointer";
+                
+                bloqueColeccionista.classList.remove('hidden');
+                bloqueTienda.classList.add('hidden');
+            }
+
+            function setTienda() {
+                inputTipo.value = 'tienda';
+                tabTienda.className = "w-1/2 text-center text-xs font-bold py-2 rounded-lg transition-all cursor-pointer bg-cyan-600 text-slate-950 shadow-md";
+                tabUsuario.className = "w-1/2 text-center text-xs font-bold py-2 rounded-lg transition-all text-slate-400 hover:text-white cursor-pointer";
+                
+                bloqueTienda.classList.remove('hidden');
+                bloqueColeccionista.classList.add('hidden');
+            }
+
+            tabUsuario.addEventListener('click', setColeccionista);
+            tabTienda.addEventListener('click', setTienda);
+
+            if (inputTipo.value === 'tienda') {
+                setTienda();
+            } else {
+                setColeccionista();
+            }
+        });
+
+        function togglePassword(inputId) {
+            const passwordInput = document.getElementById(inputId);
+            passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
+        }
+    </script>
+</body>
+</html>

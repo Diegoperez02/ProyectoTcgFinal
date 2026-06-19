@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Inventario | TCG Match</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .saas-bg {
+            background-color: #0b0f19;
+            background-image: radial-gradient(circle at 50% 10%, rgba(6, 182, 212, 0.05), transparent 40%);
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body class="saas-bg min-h-screen font-sans text-slate-200 flex flex-col antialiased">
+
+    <nav class="glass-card sticky top-0 z-30 border-b border-white/5 px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-2">
+            <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+            </svg>
+            <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-400 text-transparent bg-clip-text">
+                TCG<span class="text-cyan-400">Chill</span>
+            </span>
+        </div>
+
+        <div class="flex items-center gap-6">
+            <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-400">
+                {% if request.user.Usuario.verificado %}
+                    <a href="{% url 'tcg_app:match_view' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                        <span>⚔️</span> Buscar MATCH
+                    </a>
+                {% else %}
+                    <a href="{% url 'tcg_app:perfil' %}" class="text-slate-600 cursor-not-allowed flex items-center gap-1 group relative" title="Requiere Verificación de Identidad">
+                        <span class="opacity-50">⚔️</span> Buscar MATCH <span class="text-[9px] bg-red-500/10 text-red-400 border border-red-500/20 px-1 py-0.2 rounded ml-1 font-bold tracking-wide uppercase">🔒 Bloqueado</span>
+                    </a>
+                {% endif %}
+                
+                <a href="{% url 'tcg_app:index' %}" class="hover:text-white transition-colors">Comunidad</a>
+                <a href="{% url 'tcg_app:buscar_cartas' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                    <span>🔍</span> Buscar Cartas
+                </a>
+                <a href="{% url 'tcg_app:directorio_tiendas' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                    <span>🏪</span> Tiendas Disponibles
+                </a>
+                <a href="{% url 'tcg_app:inventario' %}" class="text-cyan-400 font-bold transition-colors">Mi Inventario</a>
+                <a href="#" class="hover:text-white transition-colors">Historial Matches</a>
+                <a href="{% url 'tcg_app:solicitudes_recibidas' %}" class="hover:text-white transition-colors">Solicitudes Recibidas</a>
+                <a href="{% url 'tcg_app:lista_amigos' %}" class="hover:text-white transition-colors">Mis Amigos</a>
+            </div>
+
+            <div class="hidden md:block w-px h-4 bg-white/10"></div>
+
+            <a href="{% url 'tcg_app:perfil' %}" title="Ver mi Perfil" class="shrink-0">
+                <div class="w-8 h-8 rounded-full bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center font-bold text-cyan-400 text-xs shadow-inner cursor-pointer hover:border-cyan-400 hover:scale-105 transition-all">
+                    {{ request.user.username|slice:":1"|upper }}
+                </div>
+            </a>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl w-full mx-auto p-4 md:p-8 space-y-8 flex-1">
+        
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <button type="button" onclick="filtrarCartas('TODAS')" class="text-left glass-card p-4 rounded-xl border-l-4 border-cyan-400 cursor-pointer hover:bg-white/5 transition-all w-full">
+                <p class="text-[10px] text-slate-400 font-bold uppercase">Total Unidades</p>
+                <p class="text-2xl font-black text-white">{{ cant_total_inventario|default:"0" }}</p>
+            </button>
+            <button type="button" onclick="filtrarCartas('VENTA')" class="text-left glass-card p-4 rounded-xl border-l-4 border-emerald-400 cursor-pointer hover:bg-white/5 transition-all w-full">
+                <p class="text-[10px] text-slate-400 font-bold uppercase">Mercado</p>
+                <p class="text-2xl font-black text-white">{{ cant_venta|default:"0" }}</p>
+            </button>
+            <button type="button" onclick="filtrarCartas('EXHIBIR')" class="text-left glass-card p-4 rounded-xl border-l-4 border-cyan-500 cursor-pointer hover:bg-white/5 transition-all w-full">
+                <p class="text-[10px] text-slate-400 font-bold uppercase">Vitrina</p>
+                <p class="text-2xl font-black text-white">{{ cant_vitrina|default:"0" }}</p>
+            </button>
+            <button type="button" onclick="filtrarCartas('DESEADO')" class="text-left glass-card p-4 rounded-xl border-l-4 border-pink-400 cursor-pointer hover:bg-white/5 transition-all w-full">
+                <p class="text-[10px] text-slate-400 font-bold uppercase">Wishlist</p>
+                <p class="text-2xl font-black text-white">{{ cant_wishlist|default:"0" }}</p>
+            </button>
+        </div>
+
+        <div class="flex items-center justify-between glass-card p-4 rounded-xl">
+            <div class="flex flex-col">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Geolocalización Matchmaker</span>
+                <p id="status-match" class="text-sm text-slate-300">Presiona el botón para actualizar tu rango de intercambio cercano.</p>
+            </div>
+            <button id="btn-activar-match" class="bg-cyan-500 hover:bg-cyan-600 text-slate-950 font-bold py-2 px-4 rounded-lg shadow-lg transition-all text-sm cursor-pointer">
+                📍 Activar Búsqueda Cercana
+            </button>
+        </div>
+
+        <div class="glass-card p-6 rounded-2xl space-y-6 shadow-xl border border-white/5">
+            <div class="flex justify-between items-center border-b border-white/5 pb-3">
+                <h3 class="font-bold text-slate-200">📦 Inventario Activo</h3>
+            </div>
+            
+            {% if mis_cartas %}
+                <div id="contenedor-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                    {% for pieza in mis_cartas %}
+                    <div data-estado="{{ pieza.estado }}" class="carta-item glass-card p-3 rounded-xl flex flex-col justify-between space-y-3 border border-white/5 bg-slate-900/30 hover:border-cyan-500/30 transition-all relative group">
+                        
+                        {% if pieza.cantidad > 1 %}
+                        <div class="absolute top-2 left-2 z-10 bg-cyan-500 text-slate-950 font-black text-xs px-2 py-0.5 rounded-full shadow-md">
+                            x{{ pieza.cantidad }}
+                        </div>
+                        {% endif %}
+
+                        <button type="button" onclick="toggleMenu('{{ pieza.id }}')" 
+                                class="absolute top-2 right-2 z-10 w-6 h-6 rounded-lg bg-slate-950/80 border border-white/10 hover:border-cyan-400 flex items-center justify-center text-xs text-slate-400 cursor-pointer shadow">
+                            ⚙
+                        </button>
+                        
+                        <div class="w-full aspect-[3/4] bg-slate-950/40 rounded-lg overflow-hidden flex items-center justify-center p-2 relative">
+                            <img src="{{ pieza.imagen_url }}" alt="{{ pieza.nombre_carta }}" class="h-full object-contain group-hover:scale-105 transition-transform duration-200">
+                            <span class="absolute bottom-1 left-1 text-[7px] tracking-wider text-slate-400 bg-slate-900/80 px-1 rounded font-mono uppercase">
+                                {{ pieza.get_juego_display|default:pieza.juego }}
+                            </span>
+                        </div>
+                        
+                        <div id="info-base-{{ pieza.id }}" class="space-y-1.5">
+                            <div>
+                                <h4 class="text-xs font-bold text-white truncate" title="{{ pieza.nombre_carta }}">{{ pieza.nombre_carta }}</h4>
+                                <p class="text-[9px] text-slate-400 truncate">{{ pieza.expansion|default:"Sin Expansión" }}</p>
+                            </div>
+
+                            <div class="flex items-center pt-0.5">
+                                {% if pieza.estado_fisico == 'NM' %}
+                                    <span class="text-[8px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.2 rounded uppercase tracking-wide">✨ Near Mint (NM)</span>
+                                {% elif pieza.estado_fisico == 'LP' %}
+                                    <span class="text-[8px] font-mono font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-1.5 py-0.2 rounded uppercase tracking-wide">👍 Lightly Played (LP)</span>
+                                {% elif pieza.estado_fisico == 'MP' %}
+                                    <span class="text-[8px] font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 px-1.5 py-0.2 rounded uppercase tracking-wide">⚠️ Moderately (MP)</span>
+                                {% elif pieza.estado_fisico == 'HP' %}
+                                    <span class="text-[8px] font-mono font-bold bg-orange-500/10 text-orange-400 border border-orange-500/20 px-1.5 py-0.2 rounded uppercase tracking-wide">❌ Heavily Played (HP)</span>
+                                {% elif pieza.estado_fisico == 'D' %}
+                                    <span class="text-[8px] font-mono font-bold bg-red-500/10 text-red-400 border border-red-500/20 px-1.5 py-0.2 rounded uppercase tracking-wide">🚨 Damaged (D)</span>
+                                {% else %}
+                                    <span class="text-[8px] font-mono font-bold bg-slate-800 text-slate-400 border border-white/5 px-1.5 py-0.2 rounded uppercase tracking-wide">{{ pieza.estado_fisico }}</span>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="flex justify-between items-center pt-1.5 border-t border-white/5">
+                                {% if pieza.estado == 'VENTA' %}
+                                    <span class="text-[8px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">Mercado</span>
+                                    <span class="text-emerald-400 font-mono text-xs font-bold">${{ pieza.precio_venta }}</span>
+                                {% elif pieza.estado == 'DESEADO' %}
+                                    <span class="text-[8px] text-pink-400 bg-pink-500/10 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">Wishlist</span>
+                                {% else %}
+                                    <span class="text-[8px] text-cyan-400 bg-cyan-500/10 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">Vitrina</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div id="form-edicion-{{ pieza.id }}" class="hidden pt-1.5 border-t border-white/5 space-y-2">
+                            <form method="POST" action="{% url 'tcg_app:gestionar_inventario' pieza.id %}">
+                                {% csrf_token %}
+                                
+                                <div class="space-y-1">
+                                    <label class="text-[8px] uppercase tracking-wider font-bold text-slate-400">Estado Operativo</label>
+                                    <select name="estado" onchange="verificarCambioVenta(this, '{{ pieza.id }}')" class="w-full bg-slate-950 border border-white/10 rounded px-2 py-1 text-[10px] text-white cursor-pointer">
+                                        <option value="EXHIBIR" {% if pieza.estado == 'EXHIBIR' %}selected{% endif %}>Vitrina</option>
+                                        <option value="DESEADO" {% if pieza.estado == 'DESEADO' %}selected{% endif %}>Wishlist</option>
+                                        <option value="VENTA" {% if pieza.estado == 'VENTA' %}selected{% endif %}>Venta</option>
+                                    </select>
+                                </div>
+
+                                <div class="space-y-1">
+                                    <label class="text-[8px] uppercase tracking-wider font-bold text-slate-400">Estado Físico Real</label>
+                                    <select name="estado_fisico" class="w-full bg-slate-950 border border-white/10 rounded px-2 py-1 text-[10px] text-white cursor-pointer">
+                                        <option value="NM" {% if pieza.estado_fisico == 'NM' %}selected{% endif %}>Near Mint (NM) - Como Nueva</option>
+                                        <option value="LP" {% if pieza.estado_fisico == 'LP' %}selected{% endif %}>Lightly Played (LP) - Poco Uso</option>
+                                        <option value="MP" {% if pieza.estado_fisico == 'MP' %}selected{% endif %}>Moderately Played (MP) - Desgaste</option>
+                                        <option value="HP" {% if pieza.estado_fisico == 'HP' %}selected{% endif %}>Heavily Played (HP) - Muy Usada</option>
+                                        <option value="D" {% if pieza.estado_fisico == 'D' %}selected{% endif %}>Damaged (D) - Deteriorada</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="grid grid-cols-2 gap-2 mt-2">
+                                    <div class="space-y-1">
+                                        <label class="text-[8px] uppercase tracking-wider font-bold text-slate-400">Unidades</label>
+                                        <input type="number" name="cantidad" min="1" value="{{ pieza.cantidad|default:'1' }}" class="w-full bg-slate-950 border border-white/10 rounded px-2 py-0.5 text-[10px] text-white">
+                                    </div>
+                                    <div id="input-precio-edit-{{ pieza.id }}" class="space-y-1 {% if pieza.estado != 'VENTA' %}hidden{% endif %}">
+                                        <label class="text-[8px] uppercase tracking-wider font-bold text-slate-400">Precio (CLP)</label>
+                                        <input type="number" name="precio_venta" value="{{ pieza.precio_venta|default:'5000' }}" class="w-full bg-slate-950 border border-emerald-500/20 rounded px-2 py-0.5 text-[10px] text-white">
+                                    </div>
+                                </div>
+
+                                <button type="submit" name="action" value="ACTUALIZAR" class="mt-3 bg-cyan-500 hover:bg-cyan-600 transition-colors w-full text-slate-950 font-bold text-[9px] py-1 rounded cursor-pointer uppercase tracking-wider">Guardar Cambios</button>
+                                <button type="submit" name="action" value="ELIMINAR" 
+                                    onclick="return confirm('¿Estás seguro de eliminar esta carta del inventario?');"
+                                    class="mt-1 bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white w-full font-bold text-[9px] py-1 rounded transition-colors cursor-pointer uppercase tracking-wider">
+                                    Eliminar de mi Cuenta
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-center p-12 text-slate-500">Tu inventario está vacío actualmente. Busca y añade cartas desde ScryDex.</p>
+            {% endif %}
+        </div>
+    </main>
+
+    <script>
+        function toggleMenu(id) {
+            document.getElementById(`form-edicion-${id}`).classList.toggle('hidden');
+        }
+
+        function verificarCambioVenta(selectElement, id) {
+            const inputPrecio = document.getElementById(`input-precio-edit-${id}`);
+            if (selectElement.value === 'VENTA') {
+                inputPrecio.classList.remove('hidden');
+            } else {
+                inputPrecio.classList.add('hidden');
+            }
+        }
+
+        function filtrarCartas(estadoBuscado) {
+            const cartas = document.querySelectorAll('.carta-item');
+            cartas.forEach(carta => {
+                const estadoCarta = carta.getAttribute('data-estado');
+                carta.classList.remove('hidden');
+                if (estadoBuscado !== 'TODAS' && estadoCarta !== estadoBuscado) {
+                    carta.classList.add('hidden');
+                }
+            });
+        }
+
+        document.getElementById('btn-activar-match').addEventListener('click', function() {
+            const statusText = document.getElementById('status-match');
+            statusText.innerText = "📍 Obteniendo coordenadas locales desde el navegador...";
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const coords = {
+                            lat: position.coords.latitude,
+                            lon: position.coords.longitude
+                        };
+
+                        fetch("{% url 'tcg_app:guardar_ubicacion' %}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': '{{ csrf_token }}'
+                            },
+                            body: JSON.stringify(coords)
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if(data.status === 'success') {
+                                statusText.innerHTML = "✅ <strong>Ubicación local actualizada</strong>. Matchmaker activo en tu zona.";
+                            } else {
+                                statusText.innerText = "❌ Error del servidor al guardar las coordenadas.";
+                            }
+                        })
+                        .catch(() => {
+                            statusText.innerText = "❌ Error de conexión al procesar la geolocalización.";
+                        });
+                    },
+                    (error) => {
+                        statusText.innerText = "❌ Permiso de ubicación denegado: " + error.message;
+                    }
+                );
+            } else {
+                statusText.innerText = "❌ Tu navegador actual no soporta la API de Geolocalización.";
+            }
+        });
+    </script>
+</body>
+</html>

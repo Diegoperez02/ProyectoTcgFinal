@@ -1,0 +1,48 @@
+<h2>Buscador de Jugadores</h2>
+
+
+<form method="GET" action="{% url 'tcg_app:match_view' %}">
+    <label>Juego:</label>
+    <select name="juego">
+        <option value="">-- Todos --</option>
+        <option value="POKEMON">Pokémon</option>
+        <option value="MAGIC">Magic: The Gathering</option>
+        <option value="YUGIOH">Yu-Gi-Oh!</option>
+        </select>
+
+    <hr>
+    <label>
+        <label>Distancia máxima:</label>
+    <select name="radio">
+        <option value="0">Desactivado</option>
+        <option value="0.05">5 km</option>
+        <option value="0.1">10 km</option>
+        <option value="0.2">20 km</option>
+        <option value="0.5">50 km</option>
+    </select>
+
+    <button type="submit">Buscar Jugadores</button>
+</form>
+        <input type="checkbox" name="filtrar_ubicacion" value="true"> 
+        Filtrar por distancia 
+    </label>
+
+    
+</form>
+
+<hr>
+
+<h3>Resultados:</h3>
+{% if oponentes %}
+    <ul>
+    {% for oponente in oponentes %}
+        <li>
+            <strong>{{ oponente.usuario.username }}</strong> 
+            <br>
+            <a href="{% url 'tcg_app:enviar_solicitud' oponente.usuario.id %}">Enviar Solicitud de Amistad</a>
+        </li>
+    {% endfor %}
+    </ul>
+{% else %}
+    <p>No se encontraron jugadores que coincidan con esos criterios.</p>
+{% endif %}

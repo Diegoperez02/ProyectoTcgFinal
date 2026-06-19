@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscar MATCH | TCG Connect</title>
+    {% load static %}
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .saas-bg { 
+            background-color: #0b0f19; 
+            background-image: radial-gradient(circle at 50% 10%, rgba(6, 182, 212, 0.05), transparent 40%); 
+        }
+        .glass-card { 
+            background: rgba(15, 23, 42, 0.45); 
+            backdrop-filter: blur(16px); 
+            border: 1px solid rgba(255, 255, 255, 0.05); 
+        }
+    </style>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="saas-bg min-h-screen text-slate-200 flex flex-col antialiased">
+
+    <nav class="glass-card sticky top-0 z-30 border-b border-white/5 px-6 py-4 flex justify-between items-center w-full">
+        <a href="{% url 'tcg_app:index' %}" class="flex items-center gap-2 group cursor-pointer shrink-0">
+            <svg class="w-6 h-6 text-cyan-400 group-hover:scale-105 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+            </svg>
+            <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-400 text-transparent bg-clip-text">
+                TCG<span class="text-cyan-400 group-hover:text-cyan-300 transition-colors">Chill</span>
+            </span>
+        </a>
+
+        <div class="flex items-center gap-6">
+            <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-400">
+                {% if request.user.Usuario.verificado %}
+                    <a href="{% url 'tcg_app:match_view' %}" class="text-cyan-400 font-bold transition-colors flex items-center gap-1">
+                        <span>⚔️</span> Buscar MATCH
+                    </a>
+                {% else %}
+                    <a href="{% url 'tcg_app:perfil' %}" class="text-slate-600 cursor-not-allowed flex items-center gap-1 group relative" title="Requiere Verificación de Identidad">
+                        <span class="opacity-50">⚔️</span> Buscar MATCH <span class="text-[9px] bg-red-500/10 text-red-400 border border-red-500/20 px-1 py-0.2 rounded ml-1 font-bold tracking-wide uppercase">🔒 Bloqueado</span>
+                    </a>
+                {% endif %}
+                <a href="{% url 'tcg_app:index' %}" class="hover:text-white transition-colors">Comunidad</a>
+                <a href="{% url 'tcg_app:buscar_cartas' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                    <span>🔍</span> Buscar Cartas
+                </a>
+                <a href="{% url 'tcg_app:inventario' %}" class="hover:text-white transition-colors">Mi Inventario</a>
+                <a href="#" class="hover:text-white transition-colors">Historial Matches</a>
+                <a href="{% url 'tcg_app:solicitudes_recibidas' %}" class="hover:text-white transition-colors">Solicitudes Recibidas</a>
+                <a href="{% url 'tcg_app:lista_amigos' %}" class="hover:text-white transition-colors">Mis Amigos</a>
+            </div>
+
+            <div class="hidden md:block w-px h-4 bg-white/10"></div>
+
+            <a href="{% url 'tcg_app:perfil' %}" title="Ver mi Perfil" class="shrink-0">
+                <div class="w-8 h-8 rounded-full bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center font-bold text-cyan-400 text-xs shadow-inner cursor-pointer hover:border-cyan-400 hover:scale-105 transition-all">
+                    {{ request.user.username|slice:":1"|upper }}
+                </div>
+            </a>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl w-full mx-auto p-4 md:p-8 space-y-8 flex-1">
+        
+        <h2 class="text-3xl font-bold tracking-tight text-white">⚔️ Centro de Emparejamientos</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <section class="glass-card p-6 rounded-2xl border-l-4 border-cyan-500 bg-slate-900/20 space-y-4">
+                <div>
+                    <h3 class="text-lg font-bold text-white">Filtro de Oponentes Activos</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Encuentra entrenadores del sector según tus formatos preferidos.</p>
+                </div>
+                <form method="GET" action="{% url 'tcg_app:match_view' %}" class="space-y-4">
+                    <input type="hidden" name="modo" value="OPONENTES">
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <select name="juego" class="bg-slate-950 border border-white/10 rounded-xl p-2.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-500 transition-all cursor-pointer">
+                            <option value="">-- Todos los juegos --</option>
+                            <option value="POKEMON" {% if juego_query == 'POKEMON' and modo_activo == 'OPONENTES' %}selected{% endif %}>Pokémon TCG</option>
+                            <option value="MAGIC" {% if juego_query == 'MAGIC' and modo_activo == 'OPONENTES' %}selected{% endif %}>Magic: The Gathering</option>
+                            <option value="YUGIOH" {% if juego_query == 'YUGIOH' and modo_activo == 'OPONENTES' %}selected{% endif %}>Yu-Gi-Oh!</option>
+                            <option value="ONEPIECE" {% if juego_query == 'ONEPIECE' and modo_activo == 'OPONENTES' %}selected{% endif %}>One Piece Card Game</option>
+                            <option value="DRAGONBALL" {% if juego_query == 'DRAGONBALL' and modo_activo == 'OPONENTES' %}selected{% endif %}>Dragon Ball Super TCG</option>
+                        </select>
+                        <select name="radio" class="bg-slate-950 border border-white/10 rounded-xl p-2.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-500 transition-all cursor-pointer">
+                            <option value="0" {% if radio == '0' %}selected{% endif %}>Cualquier distancia</option>
+                            <option value="0.05" {% if radio == '0.05' %}selected{% endif %}>Rango: 5 km</option>
+                            <option value="0.1" {% if radio == '0.1' %}selected{% endif %}>Rango: 10 km</option>
+                            <option value="0.2" {% if radio == '0.2' %}selected{% endif %}>Rango: 20 km</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full bg-cyan-600 hover:bg-cyan-500 text-slate-950 text-xs font-bold py-2.5 rounded-xl shadow-md transition-all cursor-pointer uppercase tracking-wider transform active:scale-98">
+                        Buscar Jugadores
+                    </button>
+                </form>
+            </section>
+
+            <section class="glass-card p-6 rounded-2xl border-l-4 border-l-emerald-500 bg-slate-900/20 space-y-4">
+                <div>
+                    <h3 class="text-lg font-bold text-white">Algoritmo de Intercambio Cruzado</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Encuentra usuarios que tengan cartas de tu Wishlist puestas a la venta.</p>
+                </div>
+                <form method="GET" action="{% url 'tcg_app:match_view' %}" class="space-y-4">
+                    <input type="hidden" name="modo" value="INTERCAMBIO">
+                    
+                    <select name="radio" class="bg-slate-950 border border-white/10 rounded-xl p-2.5 w-full text-xs text-slate-300 focus:outline-none focus:border-emerald-500 transition-all cursor-pointer">
+                        <option value="0">Cualquier distancia</option>
+                        <option value="0.1">Rango Cercano: 10 km</option>
+                        <option value="0.5">Rango Regional: 50 km</option>
+                    </select>
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 text-xs font-bold py-2.5 rounded-xl shadow-md transition-all cursor-pointer uppercase tracking-wider transform active:scale-98">
+                        Buscar Match
+                    </button>
+                </form>
+            </section>
+        </div>
+
+        <section class="space-y-4">
+            <h3 class="text-base font-semibold text-white tracking-wide">
+                {% if modo_activo == 'INTERCAMBIO' %}
+                    🔍 Resultados del Matching Inteligente (Solo Coincidencias):
+                {% else %}
+                    🔍 Resultados de Oponentes en la Zona (Catálogo Abierto):
+                {% endif %}
+            </h3>
+            
+            {% if oponentes_match %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {% for oponente in oponentes_match %}
+                        <div class="glass-card p-5 rounded-2xl flex flex-col justify-between space-y-4 hover:border-cyan-500/20 transition-all group">
+                            
+                            <div class="space-y-3">
+                                <div class="flex justify-between items-center">
+                                    <h4 class="font-bold text-base text-white tracking-tight group-hover:text-cyan-400 transition-colors">
+                                        @{{ oponente.usuario.username }}
+                                    </h4>
+                                    <div class="flex gap-1.5">
+                                        {% if oponente.usuario.Usuario.es_tienda %}
+                                            <span class="text-[8px] font-bold text-pink-400 bg-pink-500/10 border border-pink-500/20 px-1.5 py-0.5 rounded uppercase tracking-wider">Tienda</span>
+                                        {% else %}
+                                            <span class="text-[8px] font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-1.5 py-0.5 rounded uppercase tracking-wider">Coleccionista</span>
+                                        {% endif %}
+
+                                        {% if oponente.usuario.Usuario.verificado %}
+                                            <span class="text-[8px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded uppercase tracking-wider">🛡️ OK</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="bg-slate-950/40 p-2.5 rounded-xl border border-white/5 space-y-2">
+                                    <span class="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">
+                                        {% if modo_activo == 'INTERCAMBIO' %}
+                                            Piezas en común con tu Wishlist:
+                                        {% else %}
+                                            Inventario Disponible de el usuario:
+                                        {% endif %}
+                                    </span>
+                                    
+                                    <div class="grid grid-cols-3 gap-2">
+                                        {% for pieza in oponente.cartas_oponente %}
+                                            <div class="bg-slate-900/60 p-1.5 rounded-lg border border-white/5 flex flex-col items-center justify-between text-center relative group/card">
+                                                <div class="w-full aspect-[3/4] flex items-center justify-center overflow-hidden rounded bg-slate-950/60 p-0.5 mb-1">
+                                                    <img src="{{ pieza.imagen_url }}" alt="{{ pieza.nombre_carta }}" class="h-full object-contain">
+                                                </div>
+                                                <p class="text-[9px] text-slate-300 truncate w-full font-medium" title="{{ pieza.nombre_carta }}">{{ pieza.nombre_carta }}</p>
+                                                <span class="text-[7px] font-mono font-bold px-1 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 mt-0.5 uppercase">{{ pieza.estado_fisico }}</span>
+                                            </div>
+                                        {% empty %}
+                                            <p class="text-[9px] text-slate-500 italic p-2 col-span-3">Sin piezas registradas.</p>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/5">
+                                {% if oponente.estado_relacion == 'PENDIENTE' %}
+                                    <div class="bg-slate-800/60 border border-white/5 text-slate-400 font-bold text-center text-xs py-2 rounded-xl shadow-inner uppercase tracking-wider select-none flex items-center justify-center gap-1">
+                                        <span>⏳</span> Pendiente
+                                    </div>
+                                {% elif oponente.estado_relacion == 'ACEPTADA' or oponente.estado_relacion == 'AMIGO' %}
+                                    <div class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-black text-center text-xs py-2 rounded-xl uppercase tracking-wider select-none flex items-center justify-center gap-1 font-mono">
+                                        <span>✓</span> Amigo
+                                    </div>
+                                {% else %}
+                                    <a href="{% url 'tcg_app:enviar_solicitud' oponente.usuario.id %}" 
+                                       class="bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold text-xs py-2 rounded-xl transition-all cursor-pointer text-center shadow-md transform active:scale-95 uppercase tracking-wide">
+                                        Pedir Match
+                                    </a>
+                                {% endif %}
+                                <a href="{% url 'tcg_app:ver_inventario' oponente.usuario.id %}" 
+                                   class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs py-2 rounded-xl transition-all cursor-pointer text-center border border-white/5 transform active:scale-95 uppercase tracking-wide">
+                                    Ver Vitrina
+                                </a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="glass-card p-12 rounded-2xl text-center max-w-xl mx-auto border border-dashed border-white/5">
+                    <span class="text-3xl block mb-2">📡</span>
+                    <p class="text-sm text-slate-400 font-medium">No se encontraron jugadores que coincidan con esos criterios.</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Prueba ejecutando una búsqueda mediante los paneles superiores.</p>
+                </div>
+            {% endif %}
+        </section>
+
+    </main>
+
+</body>
+</html>

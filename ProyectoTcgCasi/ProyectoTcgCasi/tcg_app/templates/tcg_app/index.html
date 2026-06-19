@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexo TCG | Portal de la Comunidad</title>
+    {% load static %}
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        .saas-bg {
+            background-color: #0b0f19;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(6, 182, 212, 0.06), transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(236, 72, 153, 0.05), transparent 40%);
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .glass-card-hover:hover {
+            border-color: rgba(6, 182, 212, 0.2);
+            background: rgba(15, 23, 42, 0.6);
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.03);
+        }
+        #map {
+            height: 380px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .leaflet-layer, .leaflet-control-zoom-in, .leaflet-control-zoom-out {
+            filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+        }
+        .dot.active {
+            background-color: #06b6d4;
+            width: 24px;
+        }
+    </style>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="saas-bg min-h-screen font-sans text-slate-200 flex flex-col antialiased">
+
+    <nav class="glass-card sticky top-0 z-30 border-b border-white/5 px-6 py-4 flex justify-between items-center">
+        <a href="{% if request.user.Usuario.es_tienda %}{% url 'tcg_app:tienda' %}{% else %}{% url 'tcg_app:index' %}{% endif %}" class="flex items-center gap-2 group cursor-pointer shrink-0">
+            <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+            </svg>
+            <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-400 text-transparent bg-clip-text">
+                TCG{% if request.user.Usuario.es_tienda %}<span class="text-cyan-400">Tienda</span>{% else %}<span class="text-cyan-400">Chill</span>{% endif %}
+            </span>
+        </a>
+
+        <div class="flex items-center gap-6">
+            <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-400">
+                
+                {% if request.user.Usuario.es_tienda %}
+                    <a href="{% url 'tcg_app:tienda' %}" class="hover:text-white transition-colors">📊 Dashboard</a>
+                    <a href="{% url 'tcg_app:tienda_catalogo' %}" class="hover:text-white transition-colors">📋 Catálogo Ventas</a>
+                    <a href="{% url 'tcg_app:buscar_cartas' %}" class="hover:text-white transition-colors flex items-center gap-1"><span>🔍</span> Buscar Cartas (API)</a>
+                    <a href="{% url 'tcg_app:inventario' %}" class="hover:text-white transition-colors">📦 Control Stock</a>
+                {% else %}
+                    {% if request.user.Usuario.verificado %}
+                        <a href="{% url 'tcg_app:match_view' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                            <span>⚔️</span> Buscar MATCH
+                        </a>
+                    {% else %}
+                        <a href="{% url 'tcg_app:perfil' %}" class="text-slate-600 cursor-not-allowed flex items-center gap-1 group relative" title="Requiere Verificación de Identidad">
+                            <span class="opacity-50">⚔️</span> Buscar MATCH <span class="text-[9px] bg-red-500/10 text-red-400 border border-red-500/20 px-1 py-0.2 rounded ml-1 font-bold tracking-wide uppercase">🔒 Bloqueado</span>
+                        </a>
+                    {% endif %}
+                    
+                    <a href="{% url 'tcg_app:index' %}" class="text-cyan-400 font-bold">Comunidad</a>
+                    
+                    <a href="{% url 'tcg_app:directorio_tiendas' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                        <span>🏪</span> Tiendas Disponibles
+                    </a>
+                    
+                    <a href="{% url 'tcg_app:buscar_cartas' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                        <span>🔍</span> Buscar Cartas
+                    </a>
+                    <a href="{% url 'tcg_app:inventario' %}" class="hover:text-white transition-colors">Mi Inventario</a>
+                    <a href="#" class="hover:text-white transition-colors">Historial Matches</a>
+                    <a href="{% url 'tcg_app:solicitudes_recibidas' %}" class="hover:text-white transition-colors">Solicitudes Recibidas</a>
+                    <a href="{% url 'tcg_app:lista_amigos' %}" class="hover:text-white transition-colors">Mis Amigos</a>
+                {% endif %}
+                
+            </div>
+
+            <div class="hidden md:block w-px h-4 bg-white/10"></div>
+
+            <a href="{% url 'tcg_app:perfil' %}" title="Ver mi Perfil" class="shrink-0">
+                <div class="w-8 h-8 rounded-full bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center font-bold text-cyan-400 text-xs shadow-inner cursor-pointer hover:border-cyan-400 hover:scale-105 transition-all">
+                    {{ request.user.username|slice:":1"|upper }}
+                </div>
+            </a>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl w-full mx-auto p-4 md:p-8 space-y-12 flex-1">
+
+        <section class="relative w-full h-72 md:h-96 rounded-2xl overflow-hidden glass-card group/carousel">
+            <div class="slide absolute inset-0 opacity-100 transition-all duration-700 ease-in-out flex items-center p-8 md:p-16 bg-gradient-to-r from-slate-950 via-slate-950/80 to-transparent">
+                <div class="max-w-xl space-y-4 z-10">
+                    <span class="bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase">Metajuego Pokémon</span>
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-white leading-tight">Análisis de Mercado: Cartas que suben tras el último Regional</h2>
+                    <p class="text-xs md:text-sm text-slate-400 leading-relaxed">Las cartas de rareza 'Illustration Rare' han tenido un aumento del 15% en transacciones esta semana. Revisa si tienes alguna en tu inventario para concretar un match rápido.</p>
+                    <div class="pt-2">
+                        <button class="bg-cyan-600 hover:bg-cyan-500 text-slate-950 text-xs font-bold px-5 py-2.5 rounded-lg shadow-lg shadow-cyan-950/50 transition-all cursor-pointer">Explorar Tendencias</button>
+                    </div>
+                </div>
+                <div class="absolute right-16 bottom-8 top-8 w-1/3 opacity-10 md:opacity-30 hidden md:flex items-center justify-center text-9xl select-none animate-pulse">🔥</div>
+            </div>
+
+            <div class="slide absolute inset-0 opacity-0 transition-all duration-700 ease-in-out flex items-center p-8 md:p-16 bg-gradient-to-r from-slate-950 via-slate-950/80 to-transparent">
+                <div class="max-w-xl space-y-4 z-10">
+                    <span class="bg-pink-500/10 text-pink-400 border border-pink-500/20 px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase">Lanzamiento Oficial</span>
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-white leading-tight">Magic MTG: Commander Legends llega a tiendas verificadas</h2>
+                    <p class="text-xs md:text-sm text-slate-400 leading-relaxed">Las tiendas asociadas al SaaS en la RM ya abrieron las preventas con códigos de seguimiento integrados en nuestro sistema para transacciones 100% seguras.</p>
+                    <div class="pt-2">
+                        <a href="{% url 'tcg_app:directorio_tiendas' %}" class="inline-block bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold px-5 py-2.5 rounded-lg shadow-lg shadow-pink-950/50 transition-all cursor-pointer">Ver Tiendas del Sector</a>
+                    </div>
+                </div>
+                <div class="absolute right-16 bottom-8 top-8 w-1/3 opacity-10 md:opacity-30 hidden md:flex items-center justify-center text-9xl select-none animate-pulse">🔮</div>
+            </div>
+
+            <div class="slide absolute inset-0 opacity-0 transition-all duration-700 ease-in-out flex items-center p-8 md:p-16 bg-gradient-to-r from-slate-950 via-slate-950/80 to-transparent">
+                <div class="max-w-xl space-y-4 z-10">
+                    <span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase">Security SaaS</span>
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-white leading-tight">Lanzamos la Verificación del Algoritmo de RUT</h2>
+                    <p class="text-xs md:text-sm text-slate-400 leading-relaxed">Para mantener los intercambios y las ventas libres de fraudes, a partir de hoy todas las cuentas nuevas pasan por el validador del nexo central.</p>
+                    <div class="pt-2">
+                        <button class="bg-amber-600 hover:bg-amber-500 text-slate-950 text-xs font-bold px-5 py-2.5 rounded-lg shadow-lg shadow-amber-950/50 transition-all cursor-pointer">Saber Más</button>
+                    </div>
+                </div>
+                <div class="absolute right-16 bottom-8 top-8 w-1/3 opacity-10 md:opacity-30 hidden md:flex items-center justify-center text-9xl select-none animate-pulse">🛡️</div>
+            </div>
+
+            <button onclick="cambiarSlide(-1)" class="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/40 border border-white/5 hover:bg-cyan-500 hover:text-slate-950 flex items-center justify-center text-white text-base z-20 transition-all opacity-0 group-hover/carousel:opacity-100 cursor-pointer shadow-lg">❮</button>
+            <button onclick="cambiarSlide(1)" class="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/40 border border-white/5 hover:bg-cyan-500 hover:text-slate-950 flex items-center justify-center text-white text-base z-20 transition-all opacity-0 group-hover/carousel:opacity-100 cursor-pointer shadow-lg">❯</button>
+
+            <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-20">
+                <span onclick="irASlide(0)" class="dot w-2 h-2 rounded-full bg-white/20 hover:bg-white/50 cursor-pointer transition-all duration-300 active"></span>
+                <span onclick="irASlide(1)" class="dot w-2 h-2 rounded-full bg-white/20 hover:bg-white/50 cursor-pointer transition-all duration-300"></span>
+                <span onclick="irASlide(2)" class="dot w-2 h-2 rounded-full bg-white/20 hover:bg-white/50 cursor-pointer transition-all duration-300"></span>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="glass-card p-6 rounded-xl border border-cyan-500/10 space-y-3">
+                <div class="w-10 h-10 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-lg text-cyan-400">🛡️</div>
+                <h3 class="text-sm font-bold text-white">¿Cómo obtener el sello Verificado?</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Para habilitar transacciones de alto valor e intercambios con tiendas, tu cuenta debe pasar el proceso de identidad segura:</p>
+                <ul class="text-[11px] text-slate-400 space-y-1 list-disc pl-4">
+                    <li>Validación algorítmica de RUT chileno.</li>
+                    <li>Subir foto por ambos lados de la cédula en tu Perfil.</li>
+                    <li>Vinculación de número telefónico móvil estable.</li>
+                </ul>
+                <a href="{% url 'tcg_app:perfil' %}" class="block text-[10px] text-cyan-400 font-semibold pt-1 cursor-pointer hover:underline">Ir a mi Perfil para verificar ➔</a>
+            </div>
+
+            <div class="glass-card p-6 rounded-xl border border-pink-500/10 space-y-3 md:col-span-2">
+                <div class="w-10 h-10 rounded-lg bg-pink-500/10 border border-pink-500/20 flex items-center justify-center text-lg text-pink-400">🔍</div>
+                <h3 class="text-sm font-bold text-white">Guía Oficial de Condición: Tabla de Evaluación</h3>
+                <p class="text-xs text-slate-400">Evita disputas en los matches. Usamos la nomenclatura internacional estandarizada para el mercado chileno:</p>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                    <div class="bg-slate-950/40 p-2.5 rounded-lg border border-white/5">
+                        <p class="text-xs font-bold text-white">💎 Mint / Near Mint (M/NM)</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Salida de sobre. Sin desgastes visibles en los bordes traseros, esquinas perfectas.</p>
+                    </div>
+                    <div class="bg-slate-950/40 p-2.5 rounded-lg border border-white/5">
+                        <p class="text-xs font-bold text-white">🛹 Lightly Played (LP)</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Uso menor en carpetas. Pequeños puntos blancos ("whitening") en el borde posterior.</p>
+                    </div>
+                    <div class="bg-slate-950/40 p-2.5 rounded-lg border border-white/5">
+                        <p class="text-xs font-bold text-white">Heavily Played (HP)</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Desgaste por juego activo sin protectores. Rayas en foil o esquinas dobladas.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-2 space-y-8">
+                <div class="space-y-4">
+                    <h3 class="text-base font-semibold text-white tracking-wide">📰 El Coleccionismo en Chile</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <article class="glass-card glass-card-hover p-5 rounded-xl flex flex-col justify-between space-y-3 transition-all group">
+                            <div class="space-y-1.5">
+                                <span class="text-[9px] font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded">Mercado Local</span>
+                                <h4 class="text-sm font-semibold text-white group-hover:text-cyan-400 transition-colors">El boom de los torneos TCG en Santiago</h4>
+                                <p class="text-xs text-slate-400 line-clamp-3">El interés por formatos competitivos y colecciones vintage ha posicionado a la Región Metropolitana como uno de los núcleos con mayor volumen de transacciones de cartas en el cono sur durante este año.</p>
+                            </div>
+                            <span class="text-[10px] text-slate-500">Hace 3 horas • Por Mesa Editorial</span>
+                        </article>
+
+                        <article class="glass-card glass-card-hover p-5 rounded-xl flex flex-col justify-between space-y-3 transition-all group">
+                            <div class="space-y-1.5">
+                                <span class="text-[9px] font-bold text-pink-400 bg-pink-500/10 border border-pink-500/20 px-2 py-0.5 rounded">Protección</span>
+                                <h4 class="text-sm font-semibold text-white group-hover:text-pink-400 transition-colors">Cómo cuidar cartas holográficas del clima</h4>
+                                <p class="text-xs text-slate-400 line-clamp-3">La humedad y los cambios de temperatura en la zona central pueden curvar tus cartas ("efecto pringle"). Te enseñamos cómo usar protectores dobles (Perfect Size) y carpetas con cierre para mitigar el daño.</p>
+                            </div>
+                            <span class="text-[10px] text-slate-500">Ayer • Consejos Técnicos</span>
+                        </article>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <h3 class="text-base font-semibold text-white tracking-wide">📅 Eventos y Juntas de Intercambio</h3>
+                    <div class="glass-card divide-y divide-white/5 rounded-xl overflow-hidden">
+                        <div class="p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 hover:bg-white/[0.01] transition-all">
+                            <div class="flex items-center gap-3">
+                                <div class="bg-cyan-500/10 text-cyan-400 p-2.5 rounded-lg font-bold text-center w-12 shrink-0">
+                                    <p class="text-xs uppercase">Sáb</p>
+                                    <p class="text-sm">30</p>
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-semibold text-white">Gran Junta de Permutas Pokémon TCG</h4>
+                                    <p class="text-[11px] text-slate-400">Punto de encuentro seguro en la Plaza Central. Trae tus carpetas.</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] text-slate-500 font-medium shrink-0">15:00 hrs • Maipú</span>
+                        </div>
+
+                        <div class="p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 hover:bg-white/[0.01] transition-all">
+                            <div class="flex items-center gap-3">
+                                <div class="bg-pink-500/10 text-pink-400 p-2.5 rounded-lg font-bold text-center w-12 shrink-0">
+                                    <p class="text-xs uppercase">Dom</p>
+                                    <p class="text-sm">31</p>
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-semibold text-white">Torneo Local Speed Duel</h4>
+                                    <p class="text-[11px] text-slate-400">Organizado por Tienda Certificada Nexo TCG. Premiación en sobres.</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] text-slate-500 font-medium shrink-0">11:35 hrs • Mall Sector</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <h3 class="text-base font-semibold text-white tracking-wide">📍 Mapa de Intercambio Regional</h3>
+                <div class="glass-card p-4 rounded-xl space-y-4">
+                    <p class="text-[11px] text-slate-400">Visualiza puntos de transacción recomendados y locales donde puedes retirar compras o validar la autenticidad de tus cartas de forma presencial.</p>
+                    <div id="map" class="shadow-md shadow-slate-950/50"></div>
+                    <div class="bg-slate-950/30 border border-white/5 p-3 rounded-lg space-y-1">
+                        <p class="text-[11px] font-semibold text-cyan-400 flex items-center gap-1.5">⚡ Info de Seguridad</p>
+                        <p class="text-[10px] text-slate-400">Los marcadores azules indican zonas comerciales establecidas para resguardar el intercambio físico de tus colecciones.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-base font-semibold text-white tracking-wide">✨ Piezas más Buscadas en el Nexo</h3>
+                <span class="text-xs text-slate-500">Actualización en tiempo real</span>
+            </div>
+            
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                {% for carta in cartas_buscadas %}
+                <div class="glass-card p-4 rounded-xl flex flex-col justify-between space-y-3 hover:scale-[1.02] hover:border-white/10 transition-all group cursor-pointer">
+                    
+                    <div class="w-full aspect-[3/4] rounded-lg overflow-hidden border border-white/5 bg-slate-950/50 flex items-center justify-center relative">
+                        {% if carta.imagen_url %}
+                            <img src="{{ carta.imagen_url }}" alt="{{ carta.nombre }}" class="w-full h-full object-cover group-hover:scale-105 transition-all duration-300">
+                        {% else %}
+                            <div class="text-3xl sm:text-4xl select-none text-slate-600 font-bold">
+                                {% if carta.juego == 'Pokémon' %}🔥{% elif carta.juego == 'Magic' %}🔮{% else %}🐉{% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="space-y-1 min-w-0">
+                        <h4 class="text-xs font-semibold text-white truncate" title="{{ carta.nombre }}">{{ carta.nombre }}</h4>
+                        
+                        <div class="flex flex-wrap justify-between items-center gap-1 text-[10px]">
+                            <span class="font-medium truncate 
+                                {% if carta.juego == 'Pokémon' %}text-yellow-500
+                                {% elif carta.juego == 'Magic' %}text-orange-400
+                                {% else %}text-purple-400{% endif %}">
+                                {{ carta.juego }}
+                            </span>
+                            <span class="text-slate-400 font-bold">${{ carta.precio_clp }}</span>
+                        </div>
+                        <p class="text-[9px] text-slate-500 truncate">{{ carta.expansion }} • {{ carta.numero_coleccion }}</p>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-span-full bg-slate-900/20 border border-dashed border-white/5 p-8 rounded-xl text-center text-xs text-slate-500 italic">
+                    No hay piezas destacadas disponibles en este momento. Sincronizando datos del nexo central...
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="border-t border-white/5 py-4 text-center text-[11px] text-slate-600 bg-slate-950/10 mt-8">
+        &copy; 2026 TCGMatch Platform. Intercambios verificados y protegidos bajo cifrado regional.
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let slideIndex = 0;
+        const slides = document.querySelectorAll('.slide');
+        const dots = document.querySelectorAll('.dot');
+        let autoSlideInterval;
+
+        function mostrarSlide(index) {
+            if (index >= slides.length) slideIndex = 0;
+            else if (index < 0) slideIndex = slides.length - 1;
+            else slideIndex = index;
+
+            slides.forEach(slide => slide.style.opacity = '0');
+            dots.forEach(dot => dot.classList.remove('active'));
+
+            slides[slideIndex].style.opacity = '1';
+            dots[slideIndex].classList.add('active');
+        }
+
+        function cambiarSlide(direccion) {
+            mostrarSlide(slideIndex + direccion);
+            reiniciarAutoSlide();
+        }
+
+        function irASlide(index) {
+            mostrarSlide(index);
+            reiniciarAutoSlide();
+        }
+
+        function iniciarAutoSlide() {
+            autoSlideInterval = setInterval(() => {
+                mostrarSlide(slideIndex + 1);
+            }, 7000);
+        }
+
+        function reiniciarAutoSlide() {
+            clearInterval(autoSlideInterval);
+            iniciarAutoSlide();
+        }
+
+        mostrarSlide(0);
+        iniciarAutoSlide();
+
+        const centralLat = -33.5100;
+        const centralLng = -70.7570;
+
+        const map = L.map('map', {
+            zoomControl: true,
+            scrollWheelZoom: false
+        }).setView([centralLat, centralLng], 14);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        const localesTCG = [
+            { name: "Nexo TCG Maipú (Local Certificado)", coords: [-33.5085, -70.7550] },
+            { name: "Zona Segura Match - Plaza de Maipú", coords: [-33.5103, -70.7573] },
+            { name: "Santuario Duelista (Mall Arauco Maipú)", coords: [-33.4815, -70.7520] }
+        ];
+
+        localesTCG.forEach(local => {
+            L.marker(local.coords)
+                .addTo(map)
+                .bindPopup(`<b style="color: #1e293b;">${local.name}</b><br><span style="color: #64748b; font-size: 11px;">Disponible para retiro e intercambios</span>`);
+        });
+    </script>
+</body>
+</html>

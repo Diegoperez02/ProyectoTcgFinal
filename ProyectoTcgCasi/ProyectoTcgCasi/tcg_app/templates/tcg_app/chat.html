@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat con @{{ nombre_oponente }} | TCG Connect</title>
+    {% load static %}
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .saas-bg {
+            background-color: #0b0f19;
+            background-image: 
+                radial-gradient(circle at 50% 10%, rgba(6, 182, 212, 0.05), transparent 40%);
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        /* Ocultar barra de scroll horrible nativa manteniendo funcionalidad */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="saas-bg min-h-screen font-sans text-slate-200 flex flex-col antialiased">
+
+    <nav class="glass-card sticky top-0 z-30 border-b border-white/5 px-6 py-4 flex justify-between items-center">
+        <a href="{% if request.user.Usuario.es_tienda %}{% url 'tcg_app:tienda' %}{% else %}{% url 'tcg_app:index' %}{% endif %}" class="flex items-center gap-2 group cursor-pointer shrink-0">
+            <svg class="w-6 h-6 text-cyan-400 group-hover:scale-105 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+            </svg>
+            <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-400 text-transparent bg-clip-text">
+                TCG{% if request.user.Usuario.es_tienda %}<span class="text-cyan-400">Tienda</span>{% else %}<span class="text-cyan-400 group-hover:text-cyan-300 transition-colors">Chill</span>{% endif %}
+            </span>
+        </a>
+
+        <div class="flex items-center gap-6">
+            <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-400">
+                
+                {% if request.user.Usuario.es_tienda %}
+                    <a href="{% url 'tcg_app:tienda' %}" class="hover:text-white transition-colors">📊 Dashboard</a>
+                    <a href="{% url 'tcg_app:tienda_catalogo' %}" class="hover:text-white transition-colors">📋 Catálogo Ventas</a>
+                    <a href="{% url 'tcg_app:buscar_cartas' %}" class="hover:text-white transition-colors flex items-center gap-1"><span>🔍</span> Buscar Cartas (API)</a>
+                    <a href="{% url 'tcg_app:tienda_stock' %}" class="hover:text-white transition-colors">📦 Control Stock</a>
+                {% else %}
+                    <a href="{% url 'tcg_app:match_view' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                        <span>⚔️</span> Buscar MATCH
+                    </a>
+                    <a href="{% url 'tcg_app:index' %}" class="hover:text-white transition-colors">Comunidad</a>
+                    <a href="{% url 'tcg_app:directorio_tiendas' %}" class="hover:text-white transition-colors flex items-center gap-1"><span>🏪</span> Tiendas Disponibles</a>
+                    <a href="{% url 'tcg_app:buscar_cartas' %}" class="hover:text-white transition-colors flex items-center gap-1">
+                        <span>🔍</span> Buscar Cartas
+                    </a>
+                    <a href="{% url 'tcg_app:inventario' %}" class="hover:text-white transition-colors">Mi Inventario</a>
+                    <a href="#" class="hover:text-white transition-colors">Historial Matches</a>
+                    <a href="{% url 'tcg_app:solicitudes_recibidas' %}" class="hover:text-white transition-colors">Solicitudes Recibidas</a>
+                    <a href="{% url 'tcg_app:lista_amigos' %}" class="text-cyan-400 font-bold flex items-center gap-1">Mis Amigos</a>
+                {% endif %}
+                
+            </div>
+
+            <div class="hidden md:block w-px h-4 bg-white/10"></div>
+
+            <a href="{% url 'tcg_app:perfil' %}" title="Ver mi Perfil" class="shrink-0">
+                <div class="w-8 h-8 rounded-full bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center font-bold text-cyan-400 text-xs shadow-inner cursor-pointer hover:border-cyan-400 hover:scale-105 transition-all">
+                    {{ request.user.username|slice:":1"|upper }}
+                </div>
+            </a>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl w-full mx-auto p-4 md:p-6 flex-1 flex flex-col h-[calc(screen-120px)]">
+        <div class="glass-card rounded-2xl flex flex-col flex-1 overflow-hidden shadow-2xl border border-white/5 bg-slate-900/10">
+            
+            <div class="px-6 py-4 border-b border-white/5 flex items-center justify-between bg-slate-950/20">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center font-bold text-cyan-400 uppercase font-mono shadow-inner">
+                        {{ nombre_oponente|slice:":1" }}
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-white tracking-tight">@{{ nombre_oponente }}</h3>
+                        <p class="text-[10px] text-emerald-400 flex items-center gap-1 font-mono">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Canal Encriptado Seguro
+                        </p>
+                    </div>
+                </div>
+                <a href="{% url 'tcg_app:lista_amigos' %}" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium py-1.5 px-3 rounded-lg border border-white/5 transition-all">
+                    Volver
+                </a>
+            </div>
+
+            <div id="box-mensajes" class="flex-1 p-6 overflow-y-auto space-y-4 no-scrollbar bg-slate-950/5">
+                {% for msg in mensajes %}
+                    {% if msg.sender == request.user %}
+                        <div class="flex justify-end">
+                            <div class="max-w-[75%] space-y-1 text-right">
+                                <div class="bg-gradient-to-br from-cyan-500 to-blue-600 text-slate-950 text-xs py-2 px-4 rounded-2xl rounded-tr-none font-medium shadow-md">
+                                    {{ msg.content }}
+                                </div>
+                                <p class="text-[9px] text-slate-500 font-mono">{{ msg.timestamp|date:"H:i" }}</p>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="flex justify-start">
+                            <div class="max-w-[75%] space-y-1">
+                                <div class="bg-slate-800/90 border border-white/5 text-slate-200 text-xs py-2 px-4 rounded-2xl rounded-tl-none leading-relaxed shadow-md">
+                                    {{ msg.content }}
+                                </div>
+                                <p class="text-[9px] text-slate-500 font-mono">{{ msg.timestamp|date:"H:i" }}</p>
+                            </div>
+                        </div>
+                    {% endif %}
+                {% empty %}
+                    <div id="chat-vacio" class="h-full flex flex-col items-center justify-center text-center p-8 opacity-40">
+                        <span class="text-4xl mb-2">💬</span>
+                        <p class="text-xs font-medium text-slate-400">Canal de negociación inicializado con @{{ nombre_oponente }}.</p>
+                        <p class="text-[10px] text-slate-500 mt-0.5">Escribe un mensaje para acordar los puntos de encuentro o valores de las cartas.</p>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="p-4 border-t border-white/5 bg-slate-950/20">
+                <form id="form-chat" class="flex gap-2" autocomplete="off">
+                    <input type="text" id="input-mensaje" placeholder="Escribe un mensaje seguro al canal..." required
+                           class="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition-all shadow-inner">
+                    <button type="submit" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-5 py-3 rounded-xl text-xs uppercase tracking-wider transition-all shadow-lg cursor-pointer transform active:scale-95 shrink-0">
+                        Enviar
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        const contenedorMensajes = document.getElementById('box-mensajes');
+        const formularioChat = document.getElementById('form-chat');
+        const campoTexto = document.getElementById('input-mensaje');
+        const chatVacioAdvertencia = document.getElementById('chat-vacio');
+
+        function bajarScroll() {
+            contenedorMensajes.scrollTop = contenedorMensajes.scrollHeight;
+        }
+
+        bajarScroll();
+
+        formularioChat.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const textoLimpio = campoTexto.value.trim();
+            if (!textoLimpio) return;
+
+            campoTexto.value = '';
+
+            if (chatVacioAdvertencia) chatVacioAdvertencia.remove();
+
+            fetch("{% url 'tcg_app:enviar_mensaje_api' conversacion.id %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": "{{ csrf_token }}"
+                },
+                body: JSON.stringify({ content: textoLimpio })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    const estructuraMensaje = `
+                        <div class="flex justify-end">
+                            <div class="max-w-[75%] space-y-1 text-right">
+                                <div class="bg-gradient-to-br from-cyan-500 to-blue-600 text-slate-950 text-xs py-2 px-4 rounded-2xl rounded-tr-none font-medium shadow-md">
+                                    ${data.content}
+                                </div>
+                                <p class="text-[9px] text-slate-500 font-mono">${data.timestamp}</p>
+                            </div>
+                        </div>
+                    `;
+                    contenedorMensajes.insertAdjacentHTML('beforeend', estructuraMensaje);
+                    bajarScroll();
+                } else {
+                    alert("Error al despachar el mensaje: " + data.message);
+                }
+            })
+            .catch(err => console.error("Error en la conexión con el servidor TCGConnect:", err));
+        });
+
+        setInterval(function() {
+            fetch(window.location.href)
+            .then(response => response.text())
+            .then(htmlString => {
+                const parser = new DOMParser();
+                const documentoClonado = parser.parseFromString(htmlString, 'text/html');
+                const nuevosMensajesHTML = documentoClonado.getElementById('box-mensajes').innerHTML;
+                
+                if (contenedorMensajes.innerHTML.trim() !== nuevosMensajesHTML.trim()) {
+                    const estabaAbajo = contenedorMensajes.scrollHeight - contenedorMensajes.scrollTop <= contenedorMensajes.clientHeight + 100;
+                    contenedorMensajes.innerHTML = nuevosMensajesHTML;
+                    if (estabaAbajo) {
+                        bajarScroll();
+                    }
+                }
+            });
+        }, 4000);
+    </script>
+</body>
+</html>

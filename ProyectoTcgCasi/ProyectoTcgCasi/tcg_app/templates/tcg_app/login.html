@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión | TCG Match</title>
+    {% load static %}
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .saas-bg {
+            background-color: #0b0f19;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(6, 182, 212, 0.08), transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(236, 72, 153, 0.06), transparent 40%);
+            perspective: 1200px;
+        }
+
+        .matching-card {
+            position: absolute;
+            width: 120px;
+            height: 170px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+            backdrop-filter: blur(8px);
+            opacity: 0.4;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        .card-left {
+            border: 1px solid rgba(6, 182, 212, 0.2);
+            left: -150px;
+            top: 25%;
+            animation: floatLeft 8s ease-in-out infinite;
+            box-shadow: 0 0 25px rgba(6, 182, 212, 0.05);
+        }
+
+        .card-right {
+            border: 1px solid rgba(236, 72, 153, 0.2);
+            right: -150px;
+            top: 40%;
+            animation: floatRight 9s ease-in-out infinite;
+            box-shadow: 0 0 25px rgba(236, 72, 153, 0.05);
+        }
+
+        @keyframes floatLeft {
+            0%, 100% { transform: translateY(0) rotate(-4deg); }
+            50% { transform: translateY(-15px) rotate(-2deg); opacity: 0.6; }
+        }
+        @keyframes floatRight {
+            0%, 100% { transform: translateY(0) rotate(6deg); }
+            50% { transform: translateY(-20px) rotate(3deg); opacity: 0.6; }
+        }
+
+        .card-inner-line {
+            width: 80%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            position: relative;
+        }
+
+        .saas-input:focus {
+            outline: none;
+            border-color: rgba(6, 182, 212, 0.5);
+            box-shadow: 0 0 0 4px rgba(6, 182, 212, 0.1);
+        }
+    </style>
+</head>
+<body class="saas-bg min-h-screen text-slate-200 flex items-center justify-center p-4 font-sans relative overflow-x-hidden">
+
+    <div id="login-card" class="w-full max-w-md bg-slate-900/40 backdrop-blur-xl border border-white/5 p-10 rounded-2xl shadow-2xl z-10 transition-all duration-300 ease-out">
+        
+        <div class="card-left matching-card"><div class="card-inner-line"></div></div>
+        <div class="card-right matching-card"><div class="card-inner-line"></div></div>
+
+        <div class="text-center mb-6">
+            <div class="flex items-center justify-center gap-2 mb-2">
+                <svg class="w-7 h-7 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+                </svg>
+                <span class="text-2xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-400 text-transparent bg-clip-text">
+                    TCG<span class="text-cyan-400">Chill</span>
+                </span>
+            </div>
+            <p class="text-xs text-slate-400 tracking-wide">Plataforma Profesional de Intercambio y Verificación</p>
+        </div>
+
+        <div class="flex bg-slate-950/60 p-1 rounded-xl mb-6 border border-white/5">
+            <button type="button" id="tab-usuario" onclick="switchRole('usuario')" class="w-1/2 text-center text-xs font-bold py-2 rounded-lg transition-all cursor-pointer bg-cyan-600 text-slate-950 shadow-md">
+                👤 Coleccionista
+            </button>
+            <button type="button" id="tab-tienda" onclick="switchRole('tienda')" class="w-1/2 text-center text-xs font-bold py-2 rounded-lg transition-all text-slate-400 hover:text-white cursor-pointer">
+                🏪 Tienda Comercial
+            </button>
+        </div>
+
+        {% if error or messages %}
+            <div class="space-y-2 mb-4">
+                {% if error %}
+                    <div class="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-lg text-center font-medium shadow-inner">
+                        ❌ {{ error }}
+                    </div>
+                {% endif %}
+                {% for msg in messages %}
+                    <div class="{% if msg.tags == 'success' %}bg-emerald-500/10 border-emerald-500/20 text-emerald-400{% else %}bg-red-500/10 border-red-500/20 text-red-400{% endif %} text-xs p-3 rounded-lg text-center font-medium shadow-inner">
+                        {% if msg.tags == 'success' %}✅{% else %}❌{% endif %} {{ msg }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <form method="POST" action="{% url 'tcg_app:login' %}" class="space-y-5">
+            {% csrf_token %}
+            
+            <input type="hidden" name="tipo_cuenta" id="tipo_cuenta" value="usuario">
+            
+            <div>
+                <label id="label-identificador" for="username" class="block text-xs font-medium text-slate-400 mb-1.5">Correo electrónico o Usuario</label>
+                <input type="text" name="username" id="username" required
+                    class="saas-input w-full bg-slate-950/40 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-white placeholder-slate-600 transition-all duration-200"
+                    placeholder="nombre@ejemplo.com">
+            </div>
+
+            <div id="campo-tienda" style="display: none;">
+                <label for="codigo_tienda" class="block text-xs font-medium text-slate-400 mb-1.5">RUT de la Empresa / Comercio</label>
+                <input type="text" name="codigo_tienda" id="codigo_tienda"
+                    class="saas-input w-full bg-slate-950/40 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-white placeholder-slate-600 transition-all duration-200"
+                    placeholder="12.345.678-K">
+            </div>
+
+            <div>
+                <div class="flex justify-between items-center mb-1.5">
+                    <label for="password" class="block text-xs font-medium text-slate-400">Contraseña</label>
+                    <a href="#" class="text-xs text-cyan-400 hover:underline">¿Olvidaste tu contraseña?</a>
+                </div>
+                <input type="password" name="password" id="password" required
+                    class="saas-input w-full bg-slate-950/40 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-white placeholder-slate-600 transition-all duration-200"
+                    placeholder="••••••••">
+            </div>
+
+            <div class="flex items-center">
+                <input id="remember-me" name="remember-me" type="checkbox" 
+                    class="h-4 w-4 rounded-sm border-slate-800 bg-slate-950 text-cyan-500 focus:ring-0 cursor-pointer">
+                <label for="remember-me" class="ml-2 block text-xs text-slate-400 cursor-pointer select-none">Recordar mi sesión</label>
+            </div>
+
+            <button type="submit" class="w-full bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-semibold text-sm py-2.5 px-4 rounded-lg shadow-lg transition-all cursor-pointer mt-2">
+                Ingresar al Panel
+            </button>
+        </form>
+
+        <div class="mt-6 text-center border-t border-white/5 pt-5">
+            <p class="text-xs text-slate-500">
+                ¿Tu tienda o cuenta no está registrada? 
+                <a href="{% url 'tcg_app:register' %}" class="text-cyan-400 hover:underline font-medium ml-1">Comenzar ahora</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const card = document.getElementById('login-card');
+            const tabUsuario = document.getElementById('tab-usuario');
+            const tabTienda = document.getElementById('tab-tienda');
+            const inputTipo = document.getElementById('tipo_cuenta');
+            
+            const labelIdentificador = document.getElementById('label-identificador');
+            const inputUsername = document.getElementById('username');
+            const campoTienda = document.getElementById('campo-tienda');
+            const inputCodigoTienda = document.getElementById('codigo_tienda');
+
+            document.body.addEventListener('mousemove', (e) => {
+                const { clientX, clientY } = e;
+                const { innerWidth, innerHeight } = window;
+                const xAxis = (innerWidth / 2 - clientX) / 80;
+                const yAxis = (innerHeight / 2 - clientY) / 80;
+                card.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+            });
+            document.body.addEventListener('mouseleave', () => {
+                card.style.transform = 'rotateY(0deg) rotateX(0deg)';
+            });
+
+
+            tabUsuario.addEventListener('click', () => {
+                inputTipo.value = 'usuario';
+                
+
+                tabUsuario.className = "w-1/2 text-center text-xs font-bold py-2 rounded-lg transition-all cursor-pointer bg-cyan-600 text-slate-950 shadow-md";
+                tabTienda.className = "w-1/2 text-center text-xs font-bold py-2 rounded-lg transition-all text-slate-400 hover:text-white cursor-pointer";
+                
+
+                labelIdentificador.textContent = "Correo electrónico o Usuario";
+                inputUsername.placeholder = "nombre@ejemplo.com";
+                
+
+                campoTienda.style.setProperty('display', 'none', 'important');
+                inputCodigoTienda.removeAttribute('required');
+            });
+
+
+            tabTienda.addEventListener('click', () => {
+                inputTipo.value = 'tienda';
+                
+
+                tabTienda.className = "w-1/2 text-center text-xs font-bold py-2 rounded-lg transition-all cursor-pointer bg-cyan-600 text-slate-950 shadow-md";
+                tabUsuario.className = "w-1/2 text-center text-xs font-bold py-2 rounded-lg transition-all text-slate-400 hover:text-white cursor-pointer";
+                
+
+                labelIdentificador.textContent = "Correo Corporativo de la Tienda";
+                inputUsername.placeholder = "contacto@tiendatcg.com";
+                
+
+                campoTienda.style.setProperty('display', 'block', 'important');
+                inputCodigoTienda.setAttribute('required', 'true');
+            });
+        });
+    </script>
+</body>
+</html>
